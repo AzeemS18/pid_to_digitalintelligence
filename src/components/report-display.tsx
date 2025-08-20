@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
+import Chatbot from './chatbot';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -143,6 +144,18 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                 ) : (
                   <p className="p-4 text-muted-foreground">No potential issues were identified.</p>
                 )}
+              </AccordionContent>
+            </AccordionItem>
+            
+            <AccordionItem value="chatbot">
+              <AccordionTrigger>
+                 <div className="flex items-center gap-2">
+                    <MessageSquare />
+                    <span className="font-semibold">Maintenance & Troubleshooting Chat</span>
+                 </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <Chatbot dexpiData={analysis.dexpiData} />
               </AccordionContent>
             </AccordionItem>
 

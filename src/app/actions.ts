@@ -2,6 +2,7 @@
 
 import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
 import { GeneratePidDiagramOutput, generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
+import { TroubleshootPidOutput, troubleshootPid } from '@/ai/flows/troubleshoot-pid';
 
 interface ExtractFormState {
   data?: ExtractPidDataOutput;
@@ -14,6 +15,14 @@ interface GenerateFormState {
   error?: string;
   timestamp?: number;
 }
+
+export interface TroubleshootFormState {
+  question?: string;
+  answer?: string;
+  error?: string;
+  timestamp?: number;
+}
+
 
 export async function handleExtractData(
   prevState: ExtractFormState,
@@ -72,4 +81,31 @@ export async function handleGenerateDiagram(
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return { error: `An error occurred during generation: ${errorMessage}` };
   }
+}
+
+export async function handleTroubleshoot(
+  prevState: TroubleshootFormState,
+  formData: FormData
+): Promise<TroubleshootFormState> {
+    const question = formData.get('question') as string;
+    const dexpiData = formData.get('dexpiData') as string;
+
+    if (!question || question.trim().length < 5) {
+        return { error: 'Please ask a more detailed question (at least 5 characters).' };
+    }
+    if (!dexpiData) {
+        return { error: 'DEXPI data is missing, cannot troubleshoot.' };
+    }
+
+    try {
+        const result = await troubleshootPid({ dexpiData, question });
+        if (!result.answer) {
+            return { error: 'The chatbot did not return an answer.' };
+        }
+        return { question, answer: result.answer, timestamp: Date.now() };
+    } catch (e) {
+        console.error(e);
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        return { question, error: `An error occurred: ${errorMessage}` };
+    }
 }
