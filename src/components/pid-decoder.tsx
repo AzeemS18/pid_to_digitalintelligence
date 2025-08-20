@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ReportDisplay from './report-display';
+import { Card, CardContent } from '@/components/ui/card';
+import Image from 'next/image';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -32,6 +34,7 @@ function SubmitButton() {
 export default function PidDecoder() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -49,20 +52,58 @@ export default function PidDecoder() {
       });
     }
   }, [state, toast]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
+  
+  const handleFileSelect = (selectedFile: File | null) => {
     if (selectedFile) {
-        handleReset(true);
-        setFile(selectedFile);
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setPreviewUrl(reader.result as string);
-        };
-        reader.readAsDataURL(selectedFile);
+      handleReset(true);
+      setFile(selectedFile);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(selectedFile);
     }
   };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleFileSelect(e.target.files?.[0] || null);
+  };
   
+  const handleDragEnter = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // You can add styling for drag over state here if needed
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const droppedFile = e.dataTransfer.files?.[0];
+    if (droppedFile) {
+      // Manually set the file on the input for form submission
+      if (fileInputRef.current) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(droppedFile);
+        fileInputRef.current.files = dataTransfer.files;
+      }
+      handleFileSelect(droppedFile);
+    }
+  };
+
+
   const handleReset = (silent = false) => {
     setFile(null);
     setPreviewUrl(null);
@@ -82,49 +123,62 @@ export default function PidDecoder() {
 
   return (
     <div className="space-y-6">
-      <form ref={formRef} action={formAction} className="space-y-4">
-         <div className="space-y-2">
-             <Label
-               htmlFor="file-upload"
-               className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer ${previewUrl ? 'hidden' : ''}`}
-             >
-               <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
-               <span className="mt-2 block text-sm font-semibold text-foreground">
-                 Upload a P&ID diagram
-               </span>
-               <span className="mt-1 block text-xs text-muted-foreground">
-                 Any image or document format
-               </span>
-             </Label>
-             <Input
-                id="file-upload"
-                name="file"
-                type="file"
-                ref={fileInputRef}
-                className="sr-only"
-                onChange={handleFileChange}
-                accept="image/*,application/*"
-              />
-         </div>
-
-        {(file && previewUrl) && (
-             <div className="text-center p-4 border rounded-lg bg-muted/20">
-                 <div className="font-semibold mb-2">{file?.name}</div>
-                 <div className="flex justify-center items-center gap-4">
-                    <SubmitButton />
-                    <Button type="button" variant="outline" onClick={() => handleReset(false)}>Change File</Button>
-                 </div>
-             </div>
-        )}
-      </form>
+        <form ref={formRef} action={formAction} className="space-y-4">
+            {!previewUrl && (
+                <div className="space-y-2">
+                    <Label
+                      htmlFor="file-upload"
+                      className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center transition-colors cursor-pointer hover:border-primary/50 ${isDragging ? 'border-primary bg-primary/10' : ''}`}
+                      onDragEnter={handleDragEnter}
+                      onDragLeave={handleDragLeave}
+                      onDragOver={handleDragOver}
+                      onDrop={handleDrop}
+                    >
+                      <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
+                      <span className="mt-2 block text-sm font-semibold text-foreground">
+                        Drag & drop a diagram here, or click to upload
+                      </span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Any image or document format
+                      </span>
+                    </Label>
+                    <Input
+                       id="file-upload"
+                       name="file"
+                       type="file"
+                       ref={fileInputRef}
+                       className="sr-only"
+                       onChange={handleFileChange}
+                       accept="image/*,application/*"
+                     />
+                </div>
+            )}
+            
+            {previewUrl && (
+                <Card>
+                    <CardContent className="p-4 space-y-4">
+                        <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                           <Image src={previewUrl} alt={file?.name || 'P&ID preview'} layout="fill" objectFit="contain" />
+                        </div>
+                        <div className="flex flex-col sm:flex-row justify-center items-center gap-4 text-center">
+                           <div className="font-semibold">{file?.name}</div>
+                           <div className="flex items-center gap-4">
+                              <SubmitButton />
+                              <Button type="button" variant="outline" onClick={() => handleReset(false)}>Change File</Button>
+                           </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+        </form>
 
       {isPending && (
          <div className="space-y-4 pt-4">
              <div className="animate-pulse space-y-2">
-                 <div className="h-4 bg-muted rounded w-1/4"></div>
-                 <div className="h-4 bg-muted rounded w-3/4"></div>
+                 <div className="h-6 bg-muted rounded w-1/4"></div>
+                 <div className="h-4 bg-muted rounded w-3/4 mt-2"></div>
              </div>
-             <div className="h-64 bg-muted rounded-lg animate-pulse"></div>
+             <div className="h-96 bg-muted rounded-lg animate-pulse"></div>
          </div>
       )}
 

@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 export default function Home() {
   return (
     <main className="flex min-h-screen w-full flex-col items-center bg-background p-4 sm:p-6 md:p-8">
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-7xl">
         <header className="mb-8 text-center">
           <div className="inline-flex items-center justify-center rounded-lg bg-primary p-3 mb-4">
             <CircuitBoard className="h-8 w-8 text-primary-foreground" />
@@ -22,7 +22,7 @@ export default function Home() {
 
         <Tabs defaultValue="decoder" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="decoder">Analyze & Edit Diagram</TabsTrigger>
+            <TabsTrigger value="decoder">Analyze Diagram</TabsTrigger>
             <TabsTrigger value="generator">Generate New Diagram</TabsTrigger>
           </TabsList>
           <TabsContent value="decoder">
