@@ -49,18 +49,19 @@ const prompt = ai.definePrompt({
   name: 'extractPidDataPrompt',
   input: {schema: ExtractPidDataInputSchema},
   output: {schema: ExtractPidDataOutputSchema},
-  prompt: `You are an expert P&ID data extractor and analyst for industrial processes. You are acting as an experienced process engineer.
+  prompt: `You are an expert P&ID data extractor and analyst for industrial processes. You are acting as an experienced process engineer with deep knowledge of engineering standards and safety protocols.
 
 Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
 1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
 2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
 3.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-4.  **Analyze Pipeline and Process Logic**: Scrutinize the diagram for flaws in the process logic. This includes, but is not limited to:
-    -   **Correct Flow Paths**: Ensure fluids and materials flow logically from source to destination. Check for dead legs, incorrect connections, and impossible flow paths (e.g., flow through a blocked valve).
-    -   **Control Loop Integrity**: Verify that control loops are complete and logical. The sensor (e.g., TT, FT, PT) should measure the correct variable, and the final control element (e.g., a control valve) should be able to influence that variable. For example, a temperature controller should adjust a heating or cooling source, not a pump on an unrelated line.
-    -   **Safety and Best Practices**: Identify missing safety components (like pressure relief valves on vessels), incorrect instrument placement (e.g., a temperature sensor too far downstream), or other design flaws that deviate from standard engineering practices.
-    For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the issues field.
+4.  **Analyze Pipeline Logic, Safety, and Standards Conformance**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). This includes, but is not limited to:
+    -   **Correct Flow Paths**: Ensure fluids and materials flow logically. Check for dead legs, incorrect connections, and impossible flow paths.
+    -   **Control Loop Integrity**: Verify that control loops are complete and logical. The sensor (e.g., TT, FT, PT) must measure the correct variable, and the final control element (e.g., a control valve) must be able to influence it.
+    -   **Safety and Best Practices**: Identify missing safety components (like pressure relief valves on vessels), inadequate isolation for maintenance, incorrect instrument placement, or other deviations from standard engineering and safety best practices.
+    -   **Standards Conformance**: Assess the diagram against common principles from regulatory codes and standards (e.g., ISO, ISA). Note any symbols, layouts, or configurations that appear non-standard or could lead to misinterpretation.
+    For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the 'issues' field.
 
 Photo: {{media url=photoDataUri}}`,
 });
