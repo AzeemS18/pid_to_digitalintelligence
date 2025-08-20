@@ -50,24 +50,15 @@ export default function PidDecoder() {
     }
   }, [state, toast]);
 
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-
-    if (file.type.startsWith('image/')) {
-        const objectUrl = URL.createObjectURL(file);
-        setPreviewUrl(objectUrl);
-        return () => URL.revokeObjectURL(objectUrl);
-    } else {
-        setPreviewUrl(null); // Or show a generic icon for non-image docs
-    }
-  }, [file]);
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files?.[0]) {
-      setFile(e.target.files[0]);
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+        setFile(selectedFile);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setPreviewUrl(reader.result as string);
+        };
+        reader.readAsDataURL(selectedFile);
     }
   };
   
@@ -92,7 +83,7 @@ export default function PidDecoder() {
          <div className="space-y-2">
              <Label
                htmlFor="file-upload"
-               className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer ${file ? 'hidden' : ''}`}
+               className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer ${previewUrl ? 'hidden' : ''}`}
              >
                <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
                <span className="mt-2 block text-sm font-semibold text-foreground">
@@ -107,13 +98,14 @@ export default function PidDecoder() {
                 name="file"
                 type="file"
                 ref={fileInputRef}
-                className={file ? 'sr-only' : ''}
+                className={previewUrl ? '' : 'sr-only'}
                 onChange={handleFileChange}
                 accept="image/*,application/*"
+                style={{ display: previewUrl ? 'none' : 'block' }}
               />
          </div>
 
-        {(file) && (
+        {(file && previewUrl) && (
              <div className="text-center p-4 border rounded-lg bg-muted/20">
                  <div className="font-semibold mb-2">{file?.name}</div>
                  <div className="flex justify-center items-center gap-4">
