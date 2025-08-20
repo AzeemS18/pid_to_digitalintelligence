@@ -53,7 +53,6 @@ export default function PidDecoder() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-        // Reset state when a new file is selected
         handleReset(true);
         setFile(selectedFile);
         const reader = new FileReader();
@@ -67,7 +66,7 @@ export default function PidDecoder() {
   const handleReset = (silent = false) => {
     setFile(null);
     setPreviewUrl(null);
-    if(formRef.current && !silent) { // Don't reset the form on silent reset
+    if(formRef.current && !silent) {
         formRef.current.reset();
     }
     // A bit of a trick to clear the useFormState
@@ -75,11 +74,11 @@ export default function PidDecoder() {
         state.data = undefined;
         state.error = undefined;
     }
-    // Reset the file input
     if (fileInputRef.current && !silent) {
         fileInputRef.current.value = '';
     }
   };
+
 
   return (
     <div className="space-y-6">
