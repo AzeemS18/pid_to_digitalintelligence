@@ -15,7 +15,7 @@ const ExtractPidDataInputSchema = z.object({
   photoDataUri: z
     .string()
     .describe(
-      "A photo of a P&ID diagram, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "A photo of a P&ID diagram, as a data URI that must include a MIME type and uses Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
 });
 export type ExtractPidDataInput = z.infer<typeof ExtractPidDataInputSchema>;
@@ -49,14 +49,18 @@ const prompt = ai.definePrompt({
   name: 'extractPidDataPrompt',
   input: {schema: ExtractPidDataInputSchema},
   output: {schema: ExtractPidDataOutputSchema},
-  prompt: `You are an expert P&ID data extractor and analyst for industrial processes.
+  prompt: `You are an expert P&ID data extractor and analyst for industrial processes. You are acting as an experienced process engineer.
 
 Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
 1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
 2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
 3.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-4.  **Identify Pipeline Issues**: Analyze the diagram for potential problems, risks, or inefficiencies. This could include missing safety valves, incorrect instrument placement, dead legs, or other design flaws. For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the issues field.
+4.  **Analyze Pipeline and Process Logic**: Scrutinize the diagram for flaws in the process logic. This includes, but is not limited to:
+    -   **Correct Flow Paths**: Ensure fluids and materials flow logically from source to destination. Check for dead legs, incorrect connections, and impossible flow paths (e.g., flow through a blocked valve).
+    -   **Control Loop Integrity**: Verify that control loops are complete and logical. The sensor (e.g., TT, FT, PT) should measure the correct variable, and the final control element (e.g., a control valve) should be able to influence that variable. For example, a temperature controller should adjust a heating or cooling source, not a pump on an unrelated line.
+    -   **Safety and Best Practices**: Identify missing safety components (like pressure relief valves on vessels), incorrect instrument placement (e.g., a temperature sensor too far downstream), or other design flaws that deviate from standard engineering practices.
+    For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the issues field.
 
 Photo: {{media url=photoDataUri}}`,
 });
