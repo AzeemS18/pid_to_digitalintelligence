@@ -1,15 +1,16 @@
 'use server';
 
 /**
- * @fileOverview Flow to edit a P&ID diagram from an existing diagram and a natural language description.
+ * @fileOverview Flow to edit a P&ID diagram from an existing diagram and a natural language description, and then re-analyze it.
  *
- * - editPidDiagram - A function that edits a P&ID diagram based on an original image and a text description.
+ * - editPidDiagram - A function that edits a P&ID diagram and returns the new diagram and its analysis.
  * - EditPidDiagramInput - The input type for the editPidDiagram function.
  * - EditPidDiagramOutput - The return type for the editPidDiagram function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { extractPidData, ExtractPidDataOutput } from './extract-pid-data';
 
 const EditPidDiagramInputSchema = z.object({
   originalDiagramDataUri: z
@@ -31,8 +32,10 @@ const EditPidDiagramOutputSchema = z.object({
     .describe(
       "A data URI containing the edited P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
     ),
+  analysis: z.custom<ExtractPidDataOutput>()
 });
 export type EditPidDiagramOutput = z.infer<typeof EditPidDiagramOutputSchema>;
+
 
 export async function editPidDiagram(input: EditPidDiagramInput): Promise<EditPidDiagramOutput> {
   return editPidDiagramFlow(input);
@@ -77,7 +80,19 @@ const editPidDiagramFlow = ai.defineFlow(
     if (!media?.url) {
       throw new Error('Failed to generate edited diagram image.');
     }
+    
+    const editedDiagramDataUri = media.url;
+    
+    // Now, re-analyze the newly generated diagram
+    const newAnalysis = await extractPidData({ photoDataUri: editedDiagramDataUri });
 
-    return {editedDiagramDataUri: media.url};
+    if (!newAnalysis) {
+        throw new Error('Failed to analyze the newly edited diagram.');
+    }
+
+    return {
+        editedDiagramDataUri: editedDiagramDataUri,
+        analysis: newAnalysis,
+    };
   }
 );

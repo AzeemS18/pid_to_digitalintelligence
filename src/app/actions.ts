@@ -2,7 +2,7 @@
 
 import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
 import { GeneratePidDiagramOutput, generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
-import { editPidDiagram } from '@/ai/flows/edit-pid-diagram';
+import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 
 interface ExtractFormState {
   data?: ExtractPidDataOutput;
@@ -17,7 +17,7 @@ interface GenerateFormState {
 }
 
 interface EditFormState {
-    data?: string;
+    data?: EditPidDiagramOutput;
     error?: string;
     timestamp?: number;
 }
@@ -104,7 +104,7 @@ export async function handleEditDiagram(
             return { error: 'Failed to edit diagram. The AI model returned an empty result.' };
         }
 
-        return { data: result.editedDiagramDataUri, timestamp: Date.now() };
+        return { data: result, timestamp: Date.now() };
     } catch (e) {
         console.error(e);
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';

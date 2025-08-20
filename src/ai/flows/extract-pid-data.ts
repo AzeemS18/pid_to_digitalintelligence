@@ -51,7 +51,7 @@ const prompt = ai.definePrompt({
   output: {schema: ExtractPidDataOutputSchema},
   prompt: `You are an expert P&ID data extractor and analyst for industrial processes.
 
-Your task is to analyze the provided P&ID diagram and generate a comprehensive report.
+Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
 1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
 2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.

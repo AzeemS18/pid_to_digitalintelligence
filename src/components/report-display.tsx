@@ -5,10 +5,11 @@ import { useFormStatus } from 'react-dom';
 import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, Edit, Loader2 } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
+import type { EditPidDiagramOutput } from '@/ai/flows/edit-pid-diagram';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
 import { handleEditDiagram } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -30,7 +31,7 @@ function EditSubmitButton() {
         {pending ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Applying...
+            Applying & Re-analyzing...
           </>
         ) : (
           <>
@@ -42,9 +43,11 @@ function EditSubmitButton() {
     );
   }
 
-export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDisplayProps) {
+export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName }: ReportDisplayProps) {
   const reportRef = useRef<HTMLDivElement>(null);
-  const [currentImageUrl, setCurrentImageUrl] = useState(imageUrl);
+  const [currentAnalysis, setCurrentAnalysis] = useState(initialAnalysis);
+  const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
+  const editFormRef = useRef<HTMLFormElement>(null);
 
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
   const [editState, formAction] = useActionState(handleEditDiagram, initialState);
@@ -58,17 +61,22 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
         description: editState.error,
       });
     } else if (editState?.data) {
-        setCurrentImageUrl(editState.data);
+        setCurrentImageUrl(editState.data.editedDiagramDataUri);
+        setCurrentAnalysis(editState.data.analysis);
+        if (editFormRef.current) {
+            editFormRef.current.reset();
+        }
         toast({
-            title: 'Diagram Updated',
+            title: 'Diagram Updated & Re-analyzed',
             description: 'Your changes have been applied successfully.',
         });
     }
   }, [editState, toast]);
 
    useEffect(() => {
-    setCurrentImageUrl(imageUrl);
-  }, [imageUrl]);
+    setCurrentImageUrl(initialImageUrl);
+    setCurrentAnalysis(initialAnalysis);
+  }, [initialImageUrl, initialAnalysis]);
 
 
   const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High') => {
@@ -143,7 +151,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                 </div>
               </AccordionTrigger>
               <AccordionContent className="p-2">
-                 <form action={formAction} className="space-y-4">
+                 <form ref={editFormRef} action={formAction} className="space-y-4">
                     <input type="hidden" name="originalDiagramDataUri" value={currentImageUrl} />
                     <Textarea
                         name="editText"
@@ -173,7 +181,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                 </div>
               </AccordionTrigger>
               <AccordionContent className="text-base leading-relaxed p-2">
-                {analysis.summary}
+                {currentAnalysis.summary}
               </AccordionContent>
             </AccordionItem>
 
@@ -185,9 +193,9 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                  </div>
               </AccordionTrigger>
               <AccordionContent>
-                {analysis.issues && analysis.issues.length > 0 ? (
+                {currentAnalysis.issues && currentAnalysis.issues.length > 0 ? (
                   <ul className="space-y-4 p-2">
-                    {analysis.issues.map((issue, index) => (
+                    {currentAnalysis.issues.map((issue, index) => (
                       <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
                         <Badge variant={getSeverityBadge(issue.severity)} className="mt-1">{issue.severity}</Badge>
                         <p className="flex-1">{issue.description}</p>
@@ -208,7 +216,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                 </div>
               </AccordionTrigger>
               <AccordionContent>
-                {analysis.components && analysis.components.length > 0 ? (
+                {currentAnalysis.components && currentAnalysis.components.length > 0 ? (
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -218,7 +226,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {analysis.components.map((comp, index) => (
+                            {currentAnalysis.components.map((comp, index) => (
                                 <TableRow key={index}>
                                     <TableCell className="font-mono">{comp.tag}</TableCell>
                                     <TableCell className="font-semibold">{comp.name}</TableCell>
@@ -242,7 +250,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
               </AccordionTrigger>
               <AccordionContent>
                 <ScrollArea className="h-72 w-full rounded-md border p-4 bg-muted/50">
-                  <pre className="text-sm whitespace-pre-wrap font-mono">{analysis.dexpiData}</pre>
+                  <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
                 </ScrollArea>
               </AccordionContent>
             </AccordionItem>
