@@ -1,15 +1,16 @@
 'use server';
 
 /**
- * @fileOverview Flow to generate a P&ID diagram from a natural language description.
+ * @fileOverview Flow to generate a P&ID diagram from a natural language description and then analyze it.
  *
- * - generatePidDiagram - A function that generates a P&ID diagram based on a text description.
+ * - generatePidDiagram - A function that generates a P&ID diagram and returns the diagram plus its analysis.
  * - GeneratePidDiagramInput - The input type for the generatePidDiagram function.
  * - GeneratePidDiagramOutput - The return type for the generatePidDiagram function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { ExtractPidDataOutput, extractPidData } from './extract-pid-data';
 
 const GeneratePidDiagramInputSchema = z.object({
   description: z
@@ -20,19 +21,10 @@ const GeneratePidDiagramInputSchema = z.object({
 });
 export type GeneratePidDiagramInput = z.infer<typeof GeneratePidDiagramInputSchema>;
 
-const GeneratePidDiagramOutputSchema = z.object({
-  diagramDataUri: z
-    .string()
-    .describe(
-      'A data URI containing the generated P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'
-    ),
-  dexpiData: z
-    .string()
-    .describe(
-      'The generated components for the P&ID in DEXPI XML format. This should be a valid XML string.'
-    ),
-});
-export type GeneratePidDiagramOutput = z.infer<typeof GeneratePidDiagramOutputSchema>;
+export type GeneratePidDiagramOutput = ExtractPidDataOutput & {
+  diagramDataUri: string;
+};
+
 
 export async function generatePidDiagram(input: GeneratePidDiagramInput): Promise<GeneratePidDiagramOutput> {
   return generatePidDiagramFlow(input);
@@ -42,7 +34,7 @@ const generatePidDiagramFlow = ai.defineFlow(
   {
     name: 'generatePidDiagramFlow',
     inputSchema: GeneratePidDiagramInputSchema,
-    outputSchema: GeneratePidDiagramOutputSchema,
+    outputSchema: z.custom<GeneratePidDiagramOutput>(),
   },
   async ({description}) => {
     // 1. Generate DEXPI data from the description
@@ -90,6 +82,18 @@ const generatePidDiagramFlow = ai.defineFlow(
       throw new Error('Failed to generate diagram image from DEXPI data.');
     }
 
-    return {diagramDataUri: media.url, dexpiData: dexpiData};
+    const diagramDataUri = media.url;
+    
+    // 3. Finally, analyze the newly generated diagram to get the report data.
+    const analysis = await extractPidData({ photoDataUri: diagramDataUri });
+
+    if (!analysis) {
+        throw new Error('Failed to analyze the newly generated diagram.');
+    }
+
+    return {
+      diagramDataUri: diagramDataUri,
+      ...analysis
+    };
   }
 );
