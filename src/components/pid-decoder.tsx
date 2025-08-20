@@ -36,7 +36,7 @@ export default function PidDecoder() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
-  const [state, formAction] = useActionState(handleExtractData, initialState);
+  const [state, formAction, isPending] = useActionState(handleExtractData, initialState);
 
   const { toast } = useToast();
 
@@ -53,6 +53,8 @@ export default function PidDecoder() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
+        // Reset state when a new file is selected
+        handleReset(true);
         setFile(selectedFile);
         const reader = new FileReader();
         reader.onloadend = () => {
@@ -62,15 +64,17 @@ export default function PidDecoder() {
     }
   };
   
-  const handleReset = () => {
+  const handleReset = (silent = false) => {
     setFile(null);
     setPreviewUrl(null);
     if(formRef.current) {
         formRef.current.reset();
     }
     // A bit of a trick to clear the useFormState
-    state.data = undefined;
-    state.error = undefined;
+    if (!silent) {
+        state.data = undefined;
+        state.error = undefined;
+    }
     // Reset the file input
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -98,10 +102,9 @@ export default function PidDecoder() {
                 name="file"
                 type="file"
                 ref={fileInputRef}
-                className={previewUrl ? '' : 'sr-only'}
+                className="sr-only"
                 onChange={handleFileChange}
                 accept="image/*,application/*"
-                style={{ display: previewUrl ? 'none' : 'block' }}
               />
          </div>
 
@@ -110,13 +113,13 @@ export default function PidDecoder() {
                  <div className="font-semibold mb-2">{file?.name}</div>
                  <div className="flex justify-center items-center gap-4">
                     <SubmitButton />
-                    <Button type="button" variant="outline" onClick={handleReset}>Change File</Button>
+                    <Button type="button" variant="outline" onClick={() => handleReset(false)}>Change File</Button>
                  </div>
              </div>
         )}
       </form>
 
-      {useFormStatus().pending && !state?.data && (
+      {isPending && (
          <div className="space-y-4 pt-4">
              <div className="animate-pulse space-y-2">
                  <div className="h-4 bg-muted rounded w-1/4"></div>
@@ -131,6 +134,7 @@ export default function PidDecoder() {
           analysis={state.data}
           imageUrl={previewUrl}
           fileName={file?.name || 'P&ID Diagram'}
+          key={state.timestamp}
         />
       )}
     </div>

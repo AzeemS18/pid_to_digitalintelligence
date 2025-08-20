@@ -5,7 +5,6 @@ import { useFormStatus } from 'react-dom';
 import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, Edit, Loader2 } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import type { EditPidDiagramOutput } from '@/ai/flows/edit-pid-diagram';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
 import { handleEditDiagram } from '@/app/actions';
 import { Button } from '@/components/ui/button';
@@ -142,7 +141,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
             <Image src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
         </div>
 
-        <Accordion type="multiple" defaultValue={['summary']} className="w-full">
+        <Accordion type="multiple" defaultValue={['summary', 'edit']} className="w-full">
             <AccordionItem value="edit">
               <AccordionTrigger>
                 <div className="flex items-center gap-2">
