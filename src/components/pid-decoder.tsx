@@ -55,9 +55,14 @@ export default function PidDecoder() {
       setPreviewUrl(null);
       return;
     }
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
+
+    if (file.type.startsWith('image/')) {
+        const objectUrl = URL.createObjectURL(file);
+        setPreviewUrl(objectUrl);
+        return () => URL.revokeObjectURL(objectUrl);
+    } else {
+        setPreviewUrl(null);
+    }
   }, [file]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -81,7 +86,7 @@ export default function PidDecoder() {
     <div className="space-y-6">
       <form ref={formRef} action={formAction} className="space-y-4">
         <div className="space-y-2">
-          {!previewUrl && (
+          {!previewUrl && !file && (
             <Label
               htmlFor="file-upload"
               className="relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer"
@@ -91,7 +96,7 @@ export default function PidDecoder() {
                 Upload a P&ID diagram
               </span>
               <span className="mt-1 block text-xs text-muted-foreground">
-                PNG, JPG, GIF up to 10MB
+                Images or documents
               </span>
               <Input
                 id="file-upload"
@@ -99,17 +104,17 @@ export default function PidDecoder() {
                 type="file"
                 className="sr-only"
                 onChange={handleFileChange}
-                accept="image/png, image/jpeg, image/gif, image/webp"
+                accept="image/*,application/*"
               />
             </Label>
           )}
         </div>
 
-        {previewUrl && (
+        {(previewUrl || file) && (
           <div className="flex justify-center">
             <Button type="submit" size="lg">
               <FileText className="mr-2 h-4 w-4" />
-              Analyze Diagram
+              Analyze {file?.type.startsWith('image/') ? 'Diagram' : 'Document'}
             </Button>
           </div>
         )}
@@ -125,6 +130,19 @@ export default function PidDecoder() {
           </div>
         </div>
       )}
+
+      {!previewUrl && file && (
+         <div className="space-y-4">
+            <div className="text-center p-4 border rounded-lg">
+                <p className="font-semibold">{file.name}</p>
+                <p className="text-sm text-muted-foreground">{file.type}</p>
+                <div className="mt-4">
+                     <Button variant="outline" onClick={handleReset}>Change File</Button>
+                </div>
+            </div>
+         </div>
+      )}
+
 
       {useFormStatus().pending && (
          <div className="space-y-4 pt-4">

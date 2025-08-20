@@ -19,10 +19,9 @@ export async function handleExtractData(
     return { error: 'Please select a file to analyze.' };
   }
   
-  // Supported image types
-  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-  if (!supportedTypes.includes(file.type)) {
-    return { error: 'Unsupported file type. Please upload a JPEG, PNG, WEBP, or GIF image.' };
+  // Loosened file type validation
+  if (!file.type.startsWith('image/') && !file.type.startsWith('application/')) {
+    return { error: 'Unsupported file type. Please upload an image or document.' };
   }
 
   try {
