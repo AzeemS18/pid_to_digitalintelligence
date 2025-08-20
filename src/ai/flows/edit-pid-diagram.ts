@@ -29,7 +29,7 @@ const EditPidDiagramOutputSchema = z.object({
   editedDiagramDataUri: z
     .string()
     .describe(
-      "A data URI containing the edited P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."      
+      "A data URI containing the edited P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
     ),
 });
 export type EditPidDiagramOutput = z.infer<typeof EditPidDiagramOutputSchema>;
@@ -48,7 +48,7 @@ const editPidDiagramFlow = ai.defineFlow(
     // Extract MIME type from data URI, default to image/png if not found
     const mimeType = originalDiagramDataUri.match(/data:(.*);base64,/)?.[1] || 'image/png';
 
-    const systemPrompt = `You are an expert P&ID designer. Your task is to modify an existing P&ID diagram based on a user's request. You must follow standard P&ID conventions and ensure the process logic is correct.
+    const systemPrompt = `You are an expert P&ID designer. Your task is to modify an existing P&ID diagram based on a user's request. You must follow standard P&ID conventions and ensure the process logic is correct. All text, labels, and annotations on the diagram must be in English.
 
     **CRITICAL RULES FOR CORRECT P&ID DIAGRAMS:**
     1.  **Separate Components:** Never merge different components. A heat exchanger is separate from a tank. A control loop's orifice plate is in a pipe, not inside another piece of equipment.
