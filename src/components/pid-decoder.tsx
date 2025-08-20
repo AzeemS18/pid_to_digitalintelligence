@@ -67,16 +67,16 @@ export default function PidDecoder() {
   const handleReset = (silent = false) => {
     setFile(null);
     setPreviewUrl(null);
-    if(formRef.current) {
+    if(formRef.current && !silent) { // Don't reset the form on silent reset
         formRef.current.reset();
     }
     // A bit of a trick to clear the useFormState
-    if (!silent) {
+    if (state.data || state.error) {
         state.data = undefined;
         state.error = undefined;
     }
     // Reset the file input
-    if (fileInputRef.current) {
+    if (fileInputRef.current && !silent) {
         fileInputRef.current.value = '';
     }
   };
