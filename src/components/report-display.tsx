@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -31,6 +31,26 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
       default:
         return 'outline';
     }
+  };
+  
+  const handleDownload = (content: string, contentType: string, downloadFileName: string) => {
+    const blob = new Blob([content], { type: contentType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = downloadFileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+  
+  const handleDownloadCsv = () => {
+    if (!analysis.components || analysis.components.length === 0) return;
+    const headers = ['Tag', 'Name', 'Description'];
+    const rows = analysis.components.map(comp => [comp.tag, comp.name, comp.description].map(field => `"${field.replace(/"/g, '""')}"`).join(','));
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    handleDownload(csvContent, 'text/csv;charset=utf-8;', `components_${fileName}.csv`);
   };
 
   const handleDownloadPdf = async () => {
@@ -77,7 +97,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
           <CardTitle>Analysis Report</CardTitle>
           <Button onClick={handleDownloadPdf} variant="outline" size="sm">
             <Download className="mr-2" />
-            Download PDF
+            Download Report PDF
           </Button>
         </CardHeader>
       <CardContent>
@@ -127,51 +147,69 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
             </AccordionItem>
 
             <AccordionItem value="components">
-              <AccordionTrigger>
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal />
-                  <span className="font-semibold">Component List</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                {analysis.components && analysis.components.length > 0 ? (
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Tag</TableHead>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Description</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {analysis.components.map((comp, index) => (
-                                <TableRow key={index}>
-                                    <TableCell className="font-mono">{comp.tag}</TableCell>
-                                    <TableCell className="font-semibold">{comp.name}</TableCell>
-                                    <TableCell>{comp.description}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                ) : (
-                  <p className="p-4 text-muted-foreground">No components were identified.</p>
-                )}
-              </AccordionContent>
-            </AccordionItem>
+               <AccordionTrigger>
+                 <div className="flex items-center justify-between w-full">
+                   <div className="flex items-center gap-2">
+                     <SlidersHorizontal />
+                     <span className="font-semibold">Component List</span>
+                   </div>
+                 </div>
+               </AccordionTrigger>
+               <AccordionContent>
+                 {analysis.components && analysis.components.length > 0 ? (
+                   <>
+                     <div className="flex justify-end mb-2">
+                       <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
+                         <FileDown className="mr-2" />
+                         Download CSV
+                       </Button>
+                     </div>
+                     <Table>
+                       <TableHeader>
+                         <TableRow>
+                           <TableHead>Tag</TableHead>
+                           <TableHead>Name</TableHead>
+                           <TableHead>Description</TableHead>
+                         </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                         {analysis.components.map((comp, index) => (
+                           <TableRow key={index}>
+                             <TableCell className="font-mono">{comp.tag}</TableCell>
+                             <TableCell className="font-semibold">{comp.name}</TableCell>
+                             <TableCell>{comp.description}</TableCell>
+                           </TableRow>
+                         ))}
+                       </TableBody>
+                     </Table>
+                   </>
+                 ) : (
+                   <p className="p-4 text-muted-foreground">No components were identified.</p>
+                 )}
+               </AccordionContent>
+             </AccordionItem>
             
             <AccordionItem value="dexpi">
-              <AccordionTrigger>
-                <div className="flex items-center gap-2">
-                    <Code />
-                    <span className="font-semibold">DEXPI Data (XML)</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ScrollArea className="h-72 w-full rounded-md border p-4 bg-muted/50">
-                  <pre className="text-sm whitespace-pre-wrap font-mono">{analysis.dexpiData}</pre>
-                </ScrollArea>
-              </AccordionContent>
-            </AccordionItem>
+               <AccordionTrigger>
+                 <div className="flex items-center justify-between w-full">
+                   <div className="flex items-center gap-2">
+                     <Code />
+                     <span className="font-semibold">DEXPI Data (XML)</span>
+                   </div>
+                 </div>
+               </AccordionTrigger>
+               <AccordionContent>
+                 <div className="flex justify-end mb-2">
+                   <Button variant="outline" size="sm" onClick={() => handleDownload(analysis.dexpiData, 'application/xml', `dexpi_${fileName}.xml`)}>
+                     <FileDown className="mr-2" />
+                     Download XML
+                   </Button>
+                 </div>
+                 <ScrollArea className="h-72 w-full rounded-md border p-4 bg-muted/50">
+                   <pre className="text-sm whitespace-pre-wrap font-mono">{analysis.dexpiData}</pre>
+                 </ScrollArea>
+               </AccordionContent>
+             </AccordionItem>
           </Accordion>
         </div>
       </CardContent>
