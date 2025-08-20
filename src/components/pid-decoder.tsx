@@ -86,10 +86,9 @@ export default function PidDecoder() {
     <div className="space-y-6">
       <form ref={formRef} action={formAction} className="space-y-4">
         <div className="space-y-2">
-          {!previewUrl && !file && (
             <Label
               htmlFor="file-upload"
-              className="relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer"
+              className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer ${file ? 'hidden' : ''}`}
             >
               <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
               <span className="mt-2 block text-sm font-semibold text-foreground">
@@ -98,16 +97,15 @@ export default function PidDecoder() {
               <span className="mt-1 block text-xs text-muted-foreground">
                 Images or documents
               </span>
-              <Input
+            </Label>
+            <Input
                 id="file-upload"
                 name="file"
                 type="file"
-                className="sr-only"
+                className={file ? '' : 'sr-only'}
                 onChange={handleFileChange}
                 accept="image/*,application/*"
               />
-            </Label>
-          )}
         </div>
 
         {(previewUrl || file) && (
