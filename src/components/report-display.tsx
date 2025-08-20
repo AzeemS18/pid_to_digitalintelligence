@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { Download, AlertTriangle, FileText, Code } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -35,6 +36,7 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
     const input = reportRef.current;
     if (!input) return;
     
+    // Dynamically import jsPDF
     const { default: jsPDF } = await import('jspdf');
 
     // Temporarily make the hidden image visible for canvas capture
@@ -83,12 +85,12 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
             <img id="pdf-image" src={imageUrl} alt={fileName} style={{ display: 'none', width: '100%' }} />
             <h1 className="text-2xl font-bold mb-4">P&ID Analysis Report for {fileName}</h1>
 
-          <Accordion type="single" collapsible defaultValue="summary" className="w-full">
+          <Accordion type="multiple" defaultValue={['summary']} className="w-full">
             <AccordionItem value="summary">
               <AccordionTrigger>
                 <div className="flex items-center gap-2">
                     <FileText />
-                    <span className="font-semibold">Human-Readable Summary</span>
+                    <span className="font-semibold">Summary</span>
                 </div>
               </AccordionTrigger>
               <AccordionContent className="text-base leading-relaxed p-2">
@@ -115,6 +117,39 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                   </ul>
                 ) : (
                   <p className="p-4 text-muted-foreground">No potential issues were identified.</p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="components">
+              <AccordionTrigger>
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal />
+                  <span className="font-semibold">Component List</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                {analysis.components && analysis.components.length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Tag</TableHead>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Description</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {analysis.components.map((comp, index) => (
+                                <TableRow key={index}>
+                                    <TableCell className="font-mono">{comp.tag}</TableCell>
+                                    <TableCell className="font-semibold">{comp.name}</TableCell>
+                                    <TableCell>{comp.description}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                ) : (
+                  <p className="p-4 text-muted-foreground">No components were identified.</p>
                 )}
               </AccordionContent>
             </AccordionItem>

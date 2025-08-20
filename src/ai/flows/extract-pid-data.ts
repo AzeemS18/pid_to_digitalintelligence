@@ -22,6 +22,11 @@ export type ExtractPidDataInput = z.infer<typeof ExtractPidDataInputSchema>;
 
 const ExtractPidDataOutputSchema = z.object({
     summary: z.string().describe('A human-readable summary of the P&ID diagram.'),
+    components: z.array(z.object({
+        name: z.string().describe('The name of the component (e.g., "Centrifugal Pump").'),
+        tag: z.string().describe('The component tag or ID from the diagram (e.g., "P-101").'),
+        description: z.string().describe('A brief description of the component\'s function.'),
+    })).describe('A list of components identified in the diagram.'),
     dexpiData: z
       .string()
       .describe(
@@ -48,7 +53,7 @@ const prompt = ai.definePrompt({
 
 Your task is to analyze the provided P&ID diagram and generate a comprehensive report.
 
-1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors) and their connections.
+1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
 2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
 3.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
 4.  **Identify Pipeline Issues**: Analyze the diagram for potential problems, risks, or inefficiencies. This could include missing safety valves, incorrect instrument placement, dead legs, or other design flaws. For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the issues field.
