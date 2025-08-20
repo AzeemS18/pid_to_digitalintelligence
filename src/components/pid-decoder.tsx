@@ -84,7 +84,6 @@ export default function PidDecoder() {
   const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    // You can add styling for drag over state here if needed
   };
 
   const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
@@ -93,7 +92,6 @@ export default function PidDecoder() {
     setIsDragging(false);
     const droppedFile = e.dataTransfer.files?.[0];
     if (droppedFile) {
-      // Manually set the file on the input for form submission
       if (fileInputRef.current) {
         const dataTransfer = new DataTransfer();
         dataTransfer.items.add(droppedFile);
@@ -110,7 +108,6 @@ export default function PidDecoder() {
     if(formRef.current && !silent) {
         formRef.current.reset();
     }
-    // A bit of a trick to clear the useFormState
     if (state.data || state.error) {
         state.data = undefined;
         state.error = undefined;
@@ -154,7 +151,7 @@ export default function PidDecoder() {
                 </div>
             )}
             
-            {previewUrl && (
+            {previewUrl && !state?.data && !isPending && (
                 <Card>
                     <CardContent className="p-4 space-y-4">
                         <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
