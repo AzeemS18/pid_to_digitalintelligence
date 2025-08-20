@@ -45,11 +45,14 @@ const editPidDiagramFlow = ai.defineFlow(
     outputSchema: EditPidDiagramOutputSchema,
   },
   async ({ originalDiagramDataUri, editText }) => {
+    // Extract MIME type from data URI, default to image/png if not found
+    const mimeType = originalDiagramDataUri.match(/data:(.*);base64,/)?.[1] || 'image/png';
+
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
       prompt: [
         {text: `Edit the following P&ID diagram based on this instruction: "${editText}"`},
-        {media: {url: originalDiagramDataUri}}
+        {media: {url: originalDiagramDataUri, contentType: mimeType}}
       ],
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
