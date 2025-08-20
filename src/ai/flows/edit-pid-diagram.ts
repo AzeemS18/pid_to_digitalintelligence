@@ -94,22 +94,18 @@ const editPidDiagramFlow = ai.defineFlow(
     const editedDexpiData = editedDexpiOutput.editedDexpiData;
 
     // 3. Generate a new image from the newly edited DEXPI data
-    const imageGenerationPrompt = ai.definePrompt({
-        name: 'imageFromDexpiPrompt',
-        input: { schema: z.object({ dexpi: z.string() }) },
-        prompt: `You are an expert P&ID illustrator. Create a clean, clear, and accurate P&ID diagram based on the following DEXPI XML data.
+    const imageGenerationPromptText = `You are an expert P&ID illustrator. Create a clean, clear, and accurate P&ID diagram based on the following DEXPI XML data.
         Follow standard P&ID conventions for symbols and layout. All text, labels, and annotations on the diagram must be in English.
 
         DEXPI Data:
         \`\`\`xml
-        {{{dexpi}}}
+        ${editedDexpiData}
         \`\`\`
-        `,
-    });
+        `;
     
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: (await imageGenerationPrompt.render({input: {dexpi: editedDexpiData}})).prompt,
+      prompt: imageGenerationPromptText,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
       },
