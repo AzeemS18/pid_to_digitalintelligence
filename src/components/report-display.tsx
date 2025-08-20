@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Undo2, Info, PercentCircle } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, PercentCircle, RefreshCw } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -13,8 +13,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import Chatbot from './chatbot';
-import DiagramEditor from './diagram-editor';
 import { Progress } from './ui/progress';
+import DiagramEditor from './diagram-editor';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -22,52 +22,19 @@ interface ReportDisplayProps {
   fileName: string;
 }
 
-interface DiagramState {
-    analysis: ExtractPidDataOutput;
+interface EditSuccessData {
     imageUrl: string;
+    analysis: ExtractPidDataOutput;
     fileName: string;
 }
 
 export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName: initialFileName }: ReportDisplayProps) {
-  
-  const [originalState, setOriginalState] = useState<DiagramState | null>(null);
-  const [currentState, setCurrentState] = useState<DiagramState>({
-    analysis: initialAnalysis,
-    imageUrl: initialImageUrl,
-    fileName: initialFileName,
-  });
-  
+  const [currentAnalysis, setCurrentAnalysis] = useState(initialAnalysis);
+  const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
+  const [currentFileName, setCurrentFileName] = useState(initialFileName);
+  const [isEdited, setIsEdited] = useState(false);
+
   const reportRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Reset state when a completely new report is passed in
-    setCurrentState({
-      analysis: initialAnalysis,
-      imageUrl: initialImageUrl,
-      fileName: initialFileName,
-    });
-    setOriginalState(null); // Clear history for new report
-  }, [initialAnalysis, initialImageUrl, initialFileName]);
-
-
-  const handleEditSuccess = (newData: { imageUrl: string; analysis: ExtractPidDataOutput; fileName: string; }) => {
-    // Save the current state as the original if it's the first edit
-    if (!originalState) {
-        setOriginalState(currentState);
-    }
-    setCurrentState({
-        imageUrl: newData.imageUrl,
-        analysis: newData.analysis,
-        fileName: newData.fileName,
-    });
-  };
-
-  const handleRevert = () => {
-    if (originalState) {
-        setCurrentState(originalState);
-        setOriginalState(null); // Reset history after reverting
-    }
-  }
 
   const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High' | 'Info') => {
     switch (severity) {
@@ -81,7 +48,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
         return 'outline';
     }
   };
-  
+
   const handleDownload = (content: string, contentType: string, downloadFileName: string) => {
     const blob = new Blob([content], { type: contentType });
     const url = URL.createObjectURL(blob);
@@ -95,11 +62,11 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   };
   
   const handleDownloadCsv = () => {
-    if (!currentState.analysis.components || currentState.analysis.components.length === 0) return;
+    if (!currentAnalysis.components || currentAnalysis.components.length === 0) return;
     const headers = ['Tag', 'Name', 'Description'];
-    const rows = currentState.analysis.components.map(comp => [comp.tag, comp.name, comp.description].map(field => `"${field.replace(/"/g, '""')}"`).join(','));
+    const rows = currentAnalysis.components.map(comp => [comp.tag, comp.name, comp.description].map(field => `"${field.replace(/"/g, '""')}"`).join(','));
     const csvContent = [headers.join(','), ...rows].join('\n');
-    handleDownload(csvContent, 'text/csv;charset=utf-8;', `components_${currentState.fileName}.csv`);
+    handleDownload(csvContent, 'text/csv;charset=utf-8;', `components_${currentFileName}.csv`);
   };
 
   const handleDownloadPdf = async () => {
@@ -137,38 +104,52 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     }
 
     pdf.addImage(imgData, 'PNG', 10, 10, width, finalHeight);
-    pdf.save(`PID_Analysis_Report_${currentState.fileName}.pdf`);
+    pdf.save(`PID_Analysis_Report_${currentFileName}.pdf`);
   };
+
+  const handleEditSuccess = (newData: EditSuccessData) => {
+    setCurrentImageUrl(newData.imageUrl);
+    setCurrentAnalysis(newData.analysis);
+    setCurrentFileName(newData.fileName);
+    setIsEdited(true);
+  };
+  
+  const handleRevert = () => {
+    setCurrentImageUrl(initialImageUrl);
+    setCurrentAnalysis(initialAnalysis);
+    setCurrentFileName(initialFileName);
+    setIsEdited(false);
+  }
 
   return (
     <Card className="w-full max-w-none">
        <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle>Analysis Report</CardTitle>
-          <CardDescription className="mt-1">For file: {currentState.fileName}</CardDescription>
+          <CardDescription className="mt-1">For file: {currentFileName}</CardDescription>
         </div>
-          <div className="flex items-center gap-2">
-            {originalState && (
-                <Button onClick={handleRevert} variant="secondary" size="sm">
-                    <Undo2 className="mr-2" />
-                    Revert to Original
-                </Button>
+        <div className="flex items-center gap-2">
+            {isEdited && (
+              <Button onClick={handleRevert} variant="outline" size="sm">
+                <RefreshCw className="mr-2" />
+                Revert to Original
+              </Button>
             )}
             <Button onClick={handleDownloadPdf} variant="outline" size="sm">
                 <Download className="mr-2" />
                 Download Report PDF
             </Button>
-          </div>
+        </div>
         </CardHeader>
       <CardContent>
         <div className="relative aspect-video w-full overflow-hidden rounded-lg border mb-6">
-            <Image src={currentState.imageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
+            <Image src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
         </div>
         
         <div ref={reportRef} className="p-4 bg-background text-foreground">
              {/* This image is hidden in the UI but included in the PDF */}
-            <img id="pdf-image" src={currentState.imageUrl} alt={currentState.fileName} style={{ display: 'none', width: '100%' }} />
-            <h1 className="text-2xl font-bold mb-4 sr-only">P&ID Analysis Report for {currentState.fileName}</h1>
+            <img id="pdf-image" src={currentImageUrl} alt={currentFileName} style={{ display: 'none', width: '100%' }} />
+            <h1 className="text-2xl font-bold mb-4 sr-only">P&ID Analysis Report for {currentFileName}</h1>
 
           <Accordion type="multiple" defaultValue={['summary', 'issues']} className="w-full">
             <AccordionItem value="summary">
@@ -179,7 +160,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 </div>
               </AccordionTrigger>
               <AccordionContent className="text-base leading-relaxed p-2">
-                {currentState.analysis.summary}
+                {currentAnalysis.summary}
               </AccordionContent>
             </AccordionItem>
             
@@ -199,16 +180,16 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                              <CardTitle className="text-base">AI Confidence Score</CardTitle>
                              <CardDescription>Based on diagram quality and clarity.</CardDescription>
                          </div>
-                         <span className="text-2xl font-bold text-primary">{currentState.analysis.analysis.confidenceScore}%</span>
+                         <span className="text-2xl font-bold text-primary">{currentAnalysis.analysis.confidenceScore}%</span>
                        </CardHeader>
                        <CardContent>
-                         <Progress value={currentState.analysis.analysis.confidenceScore} className="h-2" />
+                         <Progress value={currentAnalysis.analysis.confidenceScore} className="h-2" />
                        </CardContent>
                     </Card>
 
-                    {currentState.analysis.analysis.issues && currentState.analysis.analysis.issues.length > 0 ? (
+                    {currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0 ? (
                       <ul className="space-y-4">
-                        {currentState.analysis.analysis.issues.map((issue, index) => (
+                        {currentAnalysis.analysis.issues.map((issue, index) => (
                           <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
                             <Badge variant={getSeverityBadge(issue.severity)} className="mt-1 capitalize flex-shrink-0">
                                {issue.severity === 'Info' ? <Info className="mr-1.5" /> : <AlertTriangle className="mr-1.5" />}
@@ -234,7 +215,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
               </AccordionTrigger>
               <AccordionContent>
                 <DiagramEditor
-                    originalDiagramDataUri={currentState.imageUrl}
+                    originalDiagramDataUri={currentImageUrl}
                     onEditSuccess={handleEditSuccess}
                 />
               </AccordionContent>
@@ -248,9 +229,9 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                  </div>
               </AccordionTrigger>
               <AccordionContent>
-                <Chatbot dexpiData={currentState.analysis.dexpiData} />
+                <Chatbot dexpiData={currentAnalysis.dexpiData} />
               </AccordionContent>
-            </AccordionContent>
+            </AccordionItem>
 
             <AccordionItem value="components">
                <AccordionTrigger>
@@ -262,7 +243,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                  </div>
                </AccordionTrigger>
                <AccordionContent>
-                 {currentState.analysis.components && currentState.analysis.components.length > 0 ? (
+                 {currentAnalysis.components && currentAnalysis.components.length > 0 ? (
                    <>
                      <div className="flex justify-end mb-2">
                        <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
@@ -279,7 +260,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                          </TableRow>
                        </TableHeader>
                        <TableBody>
-                         {currentState.analysis.components.map((comp, index) => (
+                         {currentAnalysis.components.map((comp, index) => (
                            <TableRow key={index}>
                              <TableCell className="font-mono">{comp.tag}</TableCell>
                              <TableCell className="font-semibold">{comp.name}</TableCell>
@@ -306,17 +287,17 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                </AccordionTrigger>
                <AccordionContent>
                  <div className="flex justify-end gap-2 mb-2">
-                   <Button variant="outline" size="sm" onClick={() => handleDownload(currentState.analysis.dexpiData, 'application/xml', `dexpi_${currentState.fileName}.xml`)}>
+                   <Button variant="outline" size="sm" onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
                      <FileDown className="mr-2" />
                      Download XML
                    </Button>
-                   <Button variant="outline" size="sm" onClick={() => handleDownload(currentState.analysis.dexpiJsonData, 'application/json', `dexpi_${currentState.fileName}.json`)}>
+                   <Button variant="outline" size="sm" onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
                      <FileDown className="mr-2" />
                      Download JSON
                    </Button>
                  </div>
                  <ScrollArea className="h-72 w-full rounded-md border p-4 bg-muted/50">
-                   <pre className="text-sm whitespace-pre-wrap font-mono">{currentState.analysis.dexpiData}</pre>
+                   <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
                  </ScrollArea>
                </AccordionContent>
              </AccordionItem>

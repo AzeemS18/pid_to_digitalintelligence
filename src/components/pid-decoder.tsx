@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { UploadCloud, FileText, Loader2 } from 'lucide-react';
+import { UploadCloud, FileText, Loader2, RefreshCw } from 'lucide-react';
 import { handleExtractData } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import ReportDisplay from './report-display';
 import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -45,17 +46,19 @@ export default function PidDecoder() {
 
   useEffect(() => {
     if (state?.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Analysis Failed',
-        description: state.error,
-      });
+      // The toast is now handled within the component's render logic
+      // to avoid issues with stale state in the toast hook.
     }
-  }, [state, toast]);
+    // If we have a new result, clear the file input for the next upload
+    if (state?.data) {
+        if(fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    }
+  }, [state]);
   
   const handleFileSelect = (selectedFile: File | null) => {
     if (selectedFile) {
-      handleReset(true);
       setFile(selectedFile);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -102,66 +105,82 @@ export default function PidDecoder() {
   };
 
 
-  const handleReset = (silent = false) => {
+  const handleReset = () => {
     setFile(null);
     setPreviewUrl(null);
-    if(formRef.current && !silent) {
+    if(formRef.current) {
         formRef.current.reset();
     }
-    if (state.data || state.error) {
-        state.data = undefined;
-        state.error = undefined;
-    }
-    if (fileInputRef.current && !silent) {
+    // Manually clear the action state by re-submitting with no file
+    const formData = new FormData(); 
+    formAction(formData);
+    if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
   };
 
+  // If there's a result, show it. Don't show the upload form.
+  if (state?.data && previewUrl) {
+    return (
+        <div className='space-y-6'>
+            <div className='flex justify-end'>
+                <Button onClick={handleReset} variant="outline">
+                    <RefreshCw className="mr-2" />
+                    Analyze Another Diagram
+                </Button>
+            </div>
+            <ReportDisplay
+                analysis={state.data}
+                imageUrl={previewUrl}
+                fileName={file?.name || 'P&ID Diagram'}
+                key={state.timestamp}
+            />
+        </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-4xl mx-auto">
         <form ref={formRef} action={formAction} className="space-y-4">
-            {!previewUrl && (
-                <div className="space-y-2">
-                    <Label
-                      htmlFor="file-upload"
-                      className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center transition-colors cursor-pointer hover:border-primary/50 ${isDragging ? 'border-primary bg-primary/10' : ''}`}
-                      onDragEnter={handleDragEnter}
-                      onDragLeave={handleDragLeave}
-                      onDragOver={handleDragOver}
-                      onDrop={handleDrop}
-                    >
-                      <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
-                      <span className="mt-2 block text-sm font-semibold text-foreground">
-                        Drag & drop a diagram here, or click to upload
-                      </span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        Any image or document format
-                      </span>
-                    </Label>
-                    <Input
-                       id="file-upload"
-                       name="file"
-                       type="file"
-                       ref={fileInputRef}
-                       className="sr-only"
-                       onChange={handleFileChange}
-                       accept="image/*,application/*"
-                     />
-                </div>
-            )}
             
-            {previewUrl && !state?.data && !isPending && (
+            <div className="space-y-2">
+                <Label
+                  htmlFor="file-upload"
+                  className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center transition-colors cursor-pointer hover:border-primary/50 ${isDragging ? 'border-primary bg-primary/10' : ''}`}
+                  onDragEnter={handleDragEnter}
+                  onDragLeave={handleDragLeave}
+                  onDragOver={handleDragOver}
+                  onDrop={handleDrop}
+                >
+                  <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <span className="mt-2 block text-sm font-semibold text-foreground">
+                    Drag & drop a diagram here, or click to upload
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    Any image or document format
+                  </span>
+                </Label>
+                <Input
+                   id="file-upload"
+                   name="file"
+                   type="file"
+                   ref={fileInputRef}
+                   className="sr-only"
+                   onChange={handleFileChange}
+                   accept="image/*,application/pdf,application/dxf"
+                 />
+            </div>
+            
+            {previewUrl && (
                 <Card>
                     <CardContent className="p-4 space-y-4">
                         <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
                            <Image src={previewUrl} alt={file?.name || 'P&ID preview'} layout="fill" objectFit="contain" />
                         </div>
-                        <div className="flex flex-col sm:flex-row justify-center items-center gap-4 text-center">
-                           <div className="font-semibold">{file?.name}</div>
+                        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                           <div className="font-semibold text-sm">{file?.name}</div>
                            <div className="flex items-center gap-4">
                               <SubmitButton />
-                              <Button type="button" variant="outline" onClick={() => handleReset(false)}>Change File</Button>
                            </div>
                         </div>
                     </CardContent>
@@ -171,22 +190,24 @@ export default function PidDecoder() {
 
       {isPending && (
          <div className="space-y-4 pt-4">
-             <div className="animate-pulse space-y-2">
-                 <div className="h-6 bg-muted rounded w-1/4"></div>
-                 <div className="h-4 bg-muted rounded w-3/4 mt-2"></div>
+            <div className="flex items-center justify-center flex-col gap-4 text-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <h3 className="text-xl font-semibold">Analyzing Diagram</h3>
+                <p className="text-muted-foreground">The AI is processing the diagram. This may take a moment...</p>
+            </div>
+             <div className="animate-pulse space-y-2 pt-8">
+                 <div className="h-96 bg-muted rounded-lg animate-pulse"></div>
              </div>
-             <div className="h-96 bg-muted rounded-lg animate-pulse"></div>
          </div>
       )}
 
-      {state?.data && previewUrl && (
-        <ReportDisplay
-          analysis={state.data}
-          imageUrl={previewUrl}
-          fileName={file?.name || 'P&ID Diagram'}
-          key={state.timestamp}
-        />
+      {state?.error && (
+        <Alert variant="destructive">
+            <AlertTitle>Analysis Failed</AlertTitle>
+            <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       )}
+
     </div>
   );
 }
