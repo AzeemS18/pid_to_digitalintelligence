@@ -1,12 +1,12 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Undo2 } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Undo2, Info, PercentCircle } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import Image from 'next/image';
 import Chatbot from './chatbot';
 import DiagramEditor from './diagram-editor';
+import { Progress } from './ui/progress';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -68,12 +69,14 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     }
   }
 
-  const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High') => {
+  const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High' | 'Info') => {
     switch (severity) {
       case 'High':
         return 'destructive';
       case 'Medium':
         return 'secondary';
+      case 'Info':
+        return 'default';
       default:
         return 'outline';
     }
@@ -138,9 +141,12 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   };
 
   return (
-    <Card>
-       <CardHeader className="flex flex-row items-center justify-between gap-4">
+    <Card className="w-full max-w-none">
+       <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <div>
           <CardTitle>Analysis Report</CardTitle>
+          <CardDescription className="mt-1">For file: {currentState.fileName}</CardDescription>
+        </div>
           <div className="flex items-center gap-2">
             {originalState && (
                 <Button onClick={handleRevert} variant="secondary" size="sm">
@@ -155,16 +161,16 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
           </div>
         </CardHeader>
       <CardContent>
-        <div className="relative aspect-video w-full overflow-hidden rounded-lg border mb-4">
+        <div className="relative aspect-video w-full overflow-hidden rounded-lg border mb-6">
             <Image src={currentState.imageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
         </div>
         
         <div ref={reportRef} className="p-4 bg-background text-foreground">
              {/* This image is hidden in the UI but included in the PDF */}
             <img id="pdf-image" src={currentState.imageUrl} alt={currentState.fileName} style={{ display: 'none', width: '100%' }} />
-            <h1 className="text-2xl font-bold mb-4">P&ID Analysis Report for {currentState.fileName}</h1>
+            <h1 className="text-2xl font-bold mb-4 sr-only">P&ID Analysis Report for {currentState.fileName}</h1>
 
-          <Accordion type="multiple" defaultValue={['summary']} className="w-full">
+          <Accordion type="multiple" defaultValue={['summary', 'issues']} className="w-full">
             <AccordionItem value="summary">
               <AccordionTrigger>
                 <div className="flex items-center gap-2">
@@ -176,27 +182,46 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 {currentState.analysis.summary}
               </AccordionContent>
             </AccordionItem>
-
+            
             <AccordionItem value="issues">
               <AccordionTrigger>
                  <div className="flex items-center gap-2">
                     <AlertTriangle />
-                    <span className="font-semibold">Potential Issues</span>
+                    <span className="font-semibold">Analysis & Clarifications</span>
                  </div>
               </AccordionTrigger>
               <AccordionContent>
-                {currentState.analysis.issues && currentState.analysis.issues.length > 0 ? (
-                  <ul className="space-y-4 p-2">
-                    {currentState.analysis.issues.map((issue, index) => (
-                      <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
-                        <Badge variant={getSeverityBadge(issue.severity)} className="mt-1">{issue.severity}</Badge>
-                        <p className="flex-1">{issue.description}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="p-4 text-muted-foreground">No potential issues were identified.</p>
-                )}
+                <div className="p-2 space-y-4">
+                    <Card>
+                       <CardHeader className="flex-row items-center gap-4 pb-2">
+                         <PercentCircle className="h-6 w-6 text-muted-foreground" />
+                         <div className="flex-1">
+                             <CardTitle className="text-base">AI Confidence Score</CardTitle>
+                             <CardDescription>Based on diagram quality and clarity.</CardDescription>
+                         </div>
+                         <span className="text-2xl font-bold text-primary">{currentState.analysis.analysis.confidenceScore}%</span>
+                       </CardHeader>
+                       <CardContent>
+                         <Progress value={currentState.analysis.analysis.confidenceScore} className="h-2" />
+                       </CardContent>
+                    </Card>
+
+                    {currentState.analysis.analysis.issues && currentState.analysis.analysis.issues.length > 0 ? (
+                      <ul className="space-y-4">
+                        {currentState.analysis.analysis.issues.map((issue, index) => (
+                          <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
+                            <Badge variant={getSeverityBadge(issue.severity)} className="mt-1 capitalize flex-shrink-0">
+                               {issue.severity === 'Info' ? <Info className="mr-1.5" /> : <AlertTriangle className="mr-1.5" />}
+                               {issue.severity}
+                            </Badge>
+                            <p className="flex-1 text-sm">{issue.description}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="p-4 text-center text-muted-foreground">No potential issues or ambiguities were identified.</p>
+                    )}
+                </div>
               </AccordionContent>
             </AccordionItem>
             
@@ -225,7 +250,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
               <AccordionContent>
                 <Chatbot dexpiData={currentState.analysis.dexpiData} />
               </AccordionContent>
-            </AccordionItem>
+            </AccordionContent>
 
             <AccordionItem value="components">
                <AccordionTrigger>

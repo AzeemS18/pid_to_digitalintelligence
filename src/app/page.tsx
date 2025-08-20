@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, UploadCloud, Wand2, MessageSquare, Pencil, FileDown } from 'lucide-react';
+import { ArrowRight, UploadCloud, Wand2, MessageSquare, Pencil, FileDown, Briefcase, Users, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
 const features = [
@@ -30,6 +30,24 @@ const features = [
     description: 'Download full analysis reports as PDF, component lists as CSV, and raw diagram data in both DEXPI XML and JSON formats for seamless integration.',
     },
 ];
+
+const useCases = [
+    {
+      icon: <Briefcase className="h-8 w-8 text-primary" />,
+      title: 'For Process Engineers',
+      description: 'Rapidly digitize legacy diagrams, validate new designs against standards, and accelerate your workflow. Reduce manual drafting time by over 80%.',
+    },
+    {
+      icon: <Users className="h-8 w-8 text-primary" />,
+      title: 'For Maintenance Teams',
+      description: 'Instantly access troubleshooting guides and component information via the chatbot, reducing equipment downtime and improving first-time fix rates.',
+    },
+    {
+      icon: <ShieldCheck className="h-8 w-8 text-primary" />,
+      title: 'For Safety & Compliance',
+      description: 'Automatically screen diagrams for common safety issues and standards deviations. Streamline HAZOP studies and ensure regulatory compliance.',
+    },
+  ];
 
 export default function Home() {
   return (
@@ -80,12 +98,12 @@ export default function Home() {
             </div>
             <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:max-w-none lg:grid-cols-3 pt-12">
               {features.map((feature, index) => (
-                <Card key={index}>
+                <Card key={index} className="flex flex-col">
                   <CardHeader className="flex flex-row items-center gap-4">
                     {feature.icon}
                     <CardTitle>{feature.title}</CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="flex-1">
                     <p className="text-muted-foreground">{feature.description}</p>
                   </CardContent>
                 </Card>
@@ -93,6 +111,34 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <section id="use-cases" className="w-full py-20 md:py-32 bg-secondary/50">
+          <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
+              <div className="space-y-2">
+                <div className="inline-block rounded-lg bg-background px-3 py-1 text-sm">Use Cases & Benefits</div>
+                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">Built for the Modern Engineer</h2>
+                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                  Our platform saves time, reduces errors, and enhances safety across your entire organization.
+                </p>
+              </div>
+            </div>
+            <div className="mx-auto grid max-w-5xl items-stretch gap-8 sm:grid-cols-2 md:gap-12 lg:max-w-none lg:grid-cols-3 pt-12">
+              {useCases.map((useCase, index) => (
+                <Card key={index} className="flex flex-col">
+                  <CardHeader className="flex flex-row items-center gap-4">
+                    {useCase.icon}
+                    <CardTitle>{useCase.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex-1">
+                    <p className="text-muted-foreground">{useCase.description}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
       </main>
 
       <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
@@ -100,6 +146,9 @@ export default function Home() {
         <nav className="sm:ml-auto flex gap-4 sm:gap-6">
           <Link href="#features" className="text-xs hover:underline underline-offset-4">
             Features
+          </Link>
+          <Link href="#use-cases" className="text-xs hover:underline underline-offset-4">
+            Use Cases
           </Link>
         </nav>
       </footer>

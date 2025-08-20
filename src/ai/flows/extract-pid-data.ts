@@ -37,13 +37,16 @@ const ExtractPidDataOutputSchema = z.object({
       .describe(
         'The extracted components from the P&ID in DEXPI JSON format. This should be a valid JSON string.'
       ),
-    issues: z
-      .array(z.object({
-        severity: z.enum(['Low', 'Medium', 'High']).describe('The severity of the potential issue.'),
-        description: z.string().describe('A detailed description of the potential issue found in the pipeline.'),
-      }))
-      .describe('A list of potential issues found in the pipeline.'),
-  });
+    analysis: z.object({
+        confidenceScore: z.number().min(0).max(100).describe('An overall confidence score (0-100) in the accuracy of the analysis, based on diagram quality and clarity.'),
+        issues: z
+          .array(z.object({
+            severity: z.enum(['Low', 'Medium', 'High', 'Info']).describe('The severity of the potential issue or the nature of the clarification needed (e.g., "Info").'),
+            description: z.string().describe('A detailed description of the potential issue, ambiguity, or clarification question for the user.'),
+          }))
+          .describe('A list of potential issues, ambiguities, or clarifications found in the diagram.'),
+    })
+});
 export type ExtractPidDataOutput = z.infer<typeof ExtractPidDataOutputSchema>;
 
 export async function extractPidData(input: ExtractPidDataInput): Promise<ExtractPidDataOutput> {
@@ -58,16 +61,18 @@ const prompt = ai.definePrompt({
 
 Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
-1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
-2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
-3.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
-4.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-5.  **Analyze Pipeline Logic, Safety, and Standards Conformance**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). This includes, but is not limited to:
-    -   **Correct Flow Paths**: Ensure fluids and materials flow logically. Check for dead legs, incorrect connections, and impossible flow paths.
-    -   **Control Loop Integrity**: Verify that control loops are complete and logical. The sensor (e.g., TT, FT, PT) must measure the correct variable, and the final control element (e.g., a control valve) must be able to influence it.
-    -   **Safety and Best Practices**: Identify missing safety components (like pressure relief valves on vessels), inadequate isolation for maintenance, incorrect instrument placement, or other deviations from standard engineering and safety best practices.
-    -   **Standards Conformance**: Assess the diagram against common principles from regulatory codes and standards (e.g., ISO, ISA). Note any symbols, layouts, or configurations that appear non-standard or could lead to misinterpretation.
-    For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the 'issues' field.
+1.  **Assess Diagram Quality & Confidence**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'confidenceScore' from 0 (unreadable) to 100 (perfectly clear).
+2.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
+3.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
+4.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
+5.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
+6.  **Analyze Logic, Safety, Standards, and AMBIGUITY**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** This includes, but is not limited to:
+    -   **Correct Flow Paths**: Ensure fluids and materials flow logically.
+    -   **Control Loop Integrity**: Verify that control loops are complete and logical.
+    -   **Safety and Best Practices**: Identify missing safety components (like relief valves) or incorrect instrument placement.
+    -   **Standards Conformance**: Assess against common principles from regulatory codes (e.g., ISO, ISA).
+    -   **Ambiguity (Human-in-the-Loop)**: If a symbol is unclear, a line is hard to trace, or text is illegible, create an 'Info' severity issue describing the ambiguity and ask the user for clarification. For example: "The tag for the valve on the primary feed line is illegible. Please clarify." or "The destination of the pipe from the top of tank T-102 is unclear. Can you confirm where it leads?"
+    For each issue or clarification, provide a severity level (Low, Medium, High, or Info) and a clear description. If no issues are found, return an empty array for the 'issues' field.
 
 Photo: {{media url=photoDataUri}}`,
 });
