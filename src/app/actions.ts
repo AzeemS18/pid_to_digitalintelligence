@@ -1,18 +1,25 @@
 'use server';
 
-import { extractPidData } from '@/ai/flows/extract-pid-data';
+import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
 import { generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
 
-interface FormState {
+interface ExtractFormState {
+  data?: ExtractPidDataOutput;
+  error?: string;
+  timestamp?: number;
+}
+
+interface GenerateFormState {
   data?: string;
   error?: string;
   timestamp?: number;
 }
 
+
 export async function handleExtractData(
-  prevState: FormState,
+  prevState: ExtractFormState,
   formData: FormData
-): Promise<FormState> {
+): Promise<ExtractFormState> {
   const file = formData.get('file') as File;
 
   if (!file || file.size === 0) {
@@ -31,11 +38,11 @@ export async function handleExtractData(
     
     const result = await extractPidData({ photoDataUri: dataUri });
 
-    if (!result.extractedData) {
+    if (!result) {
       return { error: 'Failed to extract data. The AI model returned an empty result.' };
     }
 
-    return { data: result.extractedData, timestamp: Date.now() };
+    return { data: result, timestamp: Date.now() };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
@@ -44,9 +51,9 @@ export async function handleExtractData(
 }
 
 export async function handleGenerateDiagram(
-  prevState: FormState,
+  prevState: GenerateFormState,
   formData: FormData
-): Promise<FormState> {
+): Promise<GenerateFormState> {
   const description = formData.get('description') as string;
 
   if (!description || description.trim().length < 10) {

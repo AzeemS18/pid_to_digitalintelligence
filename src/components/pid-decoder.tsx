@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import ComponentTable from './component-table';
+import ReportDisplay from './report-display';
 import Image from 'next/image';
 
 function SubmitButton() {
@@ -95,26 +95,27 @@ export default function PidDecoder() {
                 Upload a P&ID diagram
               </span>
               <span className="mt-1 block text-xs text-muted-foreground">
-                Images or documents
+                Any image or document format
               </span>
             </Label>
-            <Input
+             <Input
                 id="file-upload"
                 name="file"
                 type="file"
-                className={file ? '' : 'sr-only'}
+                className={file ? 'sr-only' : ''}
                 onChange={handleFileChange}
                 accept="image/*,application/*"
               />
         </div>
 
         {(previewUrl || file) && (
-          <div className="flex justify-center">
-            <Button type="submit" size="lg">
-              <FileText className="mr-2 h-4 w-4" />
-              Analyze {file?.type.startsWith('image/') ? 'Diagram' : 'Document'}
-            </Button>
-          </div>
+             <div className="text-center p-4 border rounded-lg bg-muted/20">
+                 <div className="font-semibold mb-2">{file?.name}</div>
+                 <div className="flex justify-center items-center gap-4">
+                    <SubmitButton />
+                    <Button variant="outline" onClick={handleReset}>Change File</Button>
+                 </div>
+             </div>
         )}
       </form>
 
@@ -123,24 +124,8 @@ export default function PidDecoder() {
           <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
             <Image src={previewUrl} alt="P&ID preview" layout="fill" objectFit="contain" />
           </div>
-          <div className="text-center">
-            <Button variant="outline" onClick={handleReset}>Change File</Button>
-          </div>
         </div>
       )}
-
-      {!previewUrl && file && (
-         <div className="space-y-4">
-            <div className="text-center p-4 border rounded-lg">
-                <p className="font-semibold">{file.name}</p>
-                <p className="text-sm text-muted-foreground">{file.type}</p>
-                <div className="mt-4">
-                     <Button variant="outline" onClick={handleReset}>Change File</Button>
-                </div>
-            </div>
-         </div>
-      )}
-
 
       {useFormStatus().pending && (
          <div className="space-y-4 pt-4">
@@ -152,7 +137,13 @@ export default function PidDecoder() {
          </div>
       )}
 
-      {state?.data && <ComponentTable data={state.data} />}
+      {state?.data && previewUrl && (
+        <ReportDisplay
+          analysis={state.data}
+          imageUrl={previewUrl}
+          fileName={file?.name || 'P&ID Diagram'}
+        />
+      )}
     </div>
   );
 }

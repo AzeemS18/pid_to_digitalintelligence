@@ -21,8 +21,19 @@ const ExtractPidDataInputSchema = z.object({
 export type ExtractPidDataInput = z.infer<typeof ExtractPidDataInputSchema>;
 
 const ExtractPidDataOutputSchema = z.object({
-  extractedData: z.string().describe('The extracted data from the P&ID diagram.'),
-});
+    summary: z.string().describe('A human-readable summary of the P&ID diagram.'),
+    dexpiData: z
+      .string()
+      .describe(
+        'The extracted components from the P&ID in DEXPI XML format. This should be a valid XML string.'
+      ),
+    issues: z
+      .array(z.object({
+        severity: z.enum(['Low', 'Medium', 'High']).describe('The severity of the potential issue.'),
+        description: z.string().describe('A detailed description of the potential issue found in the pipeline.'),
+      }))
+      .describe('A list of potential issues found in the pipeline.'),
+  });
 export type ExtractPidDataOutput = z.infer<typeof ExtractPidDataOutputSchema>;
 
 export async function extractPidData(input: ExtractPidDataInput): Promise<ExtractPidDataOutput> {
@@ -33,11 +44,14 @@ const prompt = ai.definePrompt({
   name: 'extractPidDataPrompt',
   input: {schema: ExtractPidDataInputSchema},
   output: {schema: ExtractPidDataOutputSchema},
-  prompt: `You are an expert P&ID data extractor.
+  prompt: `You are an expert P&ID data extractor and analyst for industrial processes.
 
-You will extract all relevant data (text labels, tags, codes, symbol identifiers) from the P&ID diagram provided.
+Your task is to analyze the provided P&ID diagram and generate a comprehensive report.
 
-Use the following as the primary source of information about the P&ID diagram.
+1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors) and their connections.
+2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
+3.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
+4.  **Identify Pipeline Issues**: Analyze the diagram for potential problems, risks, or inefficiencies. This could include missing safety valves, incorrect instrument placement, dead legs, or other design flaws. For each issue, provide a severity level (Low, Medium, High) and a clear description. If no issues are found, return an empty array for the issues field.
 
 Photo: {{media url=photoDataUri}}`,
 });
