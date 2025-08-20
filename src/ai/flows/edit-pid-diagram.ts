@@ -24,7 +24,7 @@ const EditPidDiagramInputSchema = z.object({
       'A natural language description of the changes to be made to the diagram.'
     ),
 });
-type EditPidDiagramInput = z.infer<typeof EditPidDiagramInputSchema>;
+export type EditPidDiagramInput = z.infer<typeof EditPidDiagramInputSchema>;
 
 const EditPidDiagramOutputSchema = z.object({
   editedDiagramDataUri: z
@@ -34,7 +34,7 @@ const EditPidDiagramOutputSchema = z.object({
     ),
   analysis: z.custom<ExtractPidDataOutput>()
 });
-type EditPidDiagramOutput = z.infer<typeof EditPidDiagramOutputSchema>;
+export type EditPidDiagramOutput = z.infer<typeof EditPidDiagramOutputSchema>;
 
 
 export async function editPidDiagram(input: EditPidDiagramInput): Promise<EditPidDiagramOutput> {
