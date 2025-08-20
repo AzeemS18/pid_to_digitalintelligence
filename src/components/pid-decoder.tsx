@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ReportDisplay from './report-display';
-import Image from 'next/image';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -34,6 +33,7 @@ export default function PidDecoder() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
   const [state, formAction] = useActionState(handleExtractData, initialState);
@@ -61,7 +61,7 @@ export default function PidDecoder() {
         setPreviewUrl(objectUrl);
         return () => URL.revokeObjectURL(objectUrl);
     } else {
-        setPreviewUrl(null);
+        setPreviewUrl(null); // Or show a generic icon for non-image docs
     }
   }, [file]);
 
@@ -80,54 +80,51 @@ export default function PidDecoder() {
     // A bit of a trick to clear the useFormState
     state.data = undefined;
     state.error = undefined;
+    // Reset the file input
+    if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+    }
   };
 
   return (
     <div className="space-y-6">
       <form ref={formRef} action={formAction} className="space-y-4">
-        <div className="space-y-2">
-            <Label
-              htmlFor="file-upload"
-              className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer ${file ? 'hidden' : ''}`}
-            >
-              <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
-              <span className="mt-2 block text-sm font-semibold text-foreground">
-                Upload a P&ID diagram
-              </span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                Any image or document format
-              </span>
-            </Label>
+         <div className="space-y-2">
+             <Label
+               htmlFor="file-upload"
+               className={`relative block w-full rounded-lg border-2 border-dashed border-border p-12 text-center hover:border-primary/50 transition-colors cursor-pointer ${file ? 'hidden' : ''}`}
+             >
+               <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
+               <span className="mt-2 block text-sm font-semibold text-foreground">
+                 Upload a P&ID diagram
+               </span>
+               <span className="mt-1 block text-xs text-muted-foreground">
+                 Any image or document format
+               </span>
+             </Label>
              <Input
                 id="file-upload"
                 name="file"
                 type="file"
+                ref={fileInputRef}
                 className={file ? 'sr-only' : ''}
                 onChange={handleFileChange}
                 accept="image/*,application/*"
               />
-        </div>
+         </div>
 
-        {(previewUrl || file) && (
+        {(file) && (
              <div className="text-center p-4 border rounded-lg bg-muted/20">
                  <div className="font-semibold mb-2">{file?.name}</div>
                  <div className="flex justify-center items-center gap-4">
                     <SubmitButton />
-                    <Button variant="outline" onClick={handleReset}>Change File</Button>
+                    <Button type="button" variant="outline" onClick={handleReset}>Change File</Button>
                  </div>
              </div>
         )}
       </form>
 
-      {previewUrl && (
-        <div className="space-y-4">
-          <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
-            <Image src={previewUrl} alt="P&ID preview" layout="fill" objectFit="contain" />
-          </div>
-        </div>
-      )}
-
-      {useFormStatus().pending && (
+      {useFormStatus().pending && !state?.data && (
          <div className="space-y-4 pt-4">
              <div className="animate-pulse space-y-2">
                  <div className="h-4 bg-muted rounded w-1/4"></div>

@@ -2,6 +2,7 @@
 
 import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
 import { generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
+import { editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 
 interface ExtractFormState {
   data?: ExtractPidDataOutput;
@@ -13,6 +14,12 @@ interface GenerateFormState {
   data?: string;
   error?: string;
   timestamp?: number;
+}
+
+interface EditFormState {
+    data?: string;
+    error?: string;
+    timestamp?: number;
 }
 
 
@@ -73,4 +80,34 @@ export async function handleGenerateDiagram(
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return { error: `An error occurred during generation: ${errorMessage}` };
   }
+}
+
+export async function handleEditDiagram(
+  prevState: EditFormState,
+  formData: FormData
+): Promise<EditFormState> {
+    const editText = formData.get('editText') as string;
+    const originalDiagramDataUri = formData.get('originalDiagramDataUri') as string;
+
+    if (!editText || editText.trim().length < 5) {
+        return { error: 'Please provide a description of the edits (at least 5 characters).' };
+    }
+
+    if (!originalDiagramDataUri) {
+        return { error: 'Original diagram is missing.'}
+    }
+
+    try {
+        const result = await editPidDiagram({ originalDiagramDataUri, editText });
+
+        if (!result.editedDiagramDataUri) {
+            return { error: 'Failed to edit diagram. The AI model returned an empty result.' };
+        }
+
+        return { data: result.editedDiagramDataUri, timestamp: Date.now() };
+    } catch (e) {
+        console.error(e);
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        return { error: `An error occurred during editing: ${errorMessage}` };
+    }
 }

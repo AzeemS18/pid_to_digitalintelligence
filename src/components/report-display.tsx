@@ -1,16 +1,21 @@
 'use client';
 
-import { useRef } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal } from 'lucide-react';
+import { useRef, useActionState, useEffect, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, Edit, Loader2 } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
+import { handleEditDiagram } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -18,8 +23,53 @@ interface ReportDisplayProps {
   fileName: string;
 }
 
+function EditSubmitButton() {
+    const { pending } = useFormStatus();
+    return (
+      <Button type="submit" disabled={pending} size="sm">
+        {pending ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Applying...
+          </>
+        ) : (
+          <>
+            <Edit className="mr-2 h-4 w-4" />
+            Apply Changes
+          </>
+        )}
+      </Button>
+    );
+  }
+
 export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDisplayProps) {
   const reportRef = useRef<HTMLDivElement>(null);
+  const [currentImageUrl, setCurrentImageUrl] = useState(imageUrl);
+
+  const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
+  const [editState, formAction] = useActionState(handleEditDiagram, initialState);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (editState?.error) {
+      toast({
+        variant: 'destructive',
+        title: 'Edit Failed',
+        description: editState.error,
+      });
+    } else if (editState?.data) {
+        setCurrentImageUrl(editState.data);
+        toast({
+            title: 'Diagram Updated',
+            description: 'Your changes have been applied successfully.',
+        });
+    }
+  }, [editState, toast]);
+
+   useEffect(() => {
+    setCurrentImageUrl(imageUrl);
+  }, [imageUrl]);
+
 
   const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High') => {
     switch (severity) {
@@ -80,9 +130,38 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
           </Button>
         </CardHeader>
       <CardContent>
+        <div className="relative aspect-video w-full overflow-hidden rounded-lg border mb-4">
+            <Image src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
+        </div>
+
+        <Accordion type="multiple" defaultValue={['summary']} className="w-full">
+            <AccordionItem value="edit">
+              <AccordionTrigger>
+                <div className="flex items-center gap-2">
+                    <Edit />
+                    <span className="font-semibold">Edit Diagram</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="p-2">
+                 <form action={formAction} className="space-y-4">
+                    <input type="hidden" name="originalDiagramDataUri" value={currentImageUrl} />
+                    <Textarea
+                        name="editText"
+                        placeholder="e.g., 'Add a second pump in parallel to P-101' or 'Change the valve V-102 to a gate valve.'"
+                        className="text-base"
+                        required
+                    />
+                    <div className="flex justify-end">
+                        <EditSubmitButton />
+                    </div>
+                 </form>
+              </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+        
         <div ref={reportRef} className="p-4 bg-background text-foreground">
              {/* This image is hidden in the UI but included in the PDF */}
-            <img id="pdf-image" src={imageUrl} alt={fileName} style={{ display: 'none', width: '100%' }} />
+            <img id="pdf-image" src={currentImageUrl} alt={fileName} style={{ display: 'none', width: '100%' }} />
             <h1 className="text-2xl font-bold mb-4">P&ID Analysis Report for {fileName}</h1>
 
           <Accordion type="multiple" defaultValue={['summary']} className="w-full">
