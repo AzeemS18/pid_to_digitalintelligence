@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Wand2, Loader2, Image as ImageIcon } from 'lucide-react';
 import { handleGenerateDiagram } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -31,7 +31,7 @@ function SubmitButton() {
 
 export default function PidGenerator() {
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
-  const [state, formAction] = useFormState(handleGenerateDiagram, initialState);
+  const [state, formAction] = useActionState(handleGenerateDiagram, initialState);
   const { toast } = useToast();
 
   useEffect(() => {

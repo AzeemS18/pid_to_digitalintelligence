@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState, useEffect, useRef, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { UploadCloud, FileText, Loader2 } from 'lucide-react';
 import { handleExtractData } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -36,7 +36,7 @@ export default function PidDecoder() {
   const formRef = useRef<HTMLFormElement>(null);
 
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
-  const [state, formAction] = useFormState(handleExtractData, initialState);
+  const [state, formAction] = useActionState(handleExtractData, initialState);
 
   const { toast } = useToast();
 
