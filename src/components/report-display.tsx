@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { Download, AlertTriangle, FileText, Code } from 'lucide-react';
-import jsPDF from 'jspdf';
+import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,8 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
   const handleDownloadPdf = async () => {
     const input = reportRef.current;
     if (!input) return;
+    
+    const { default: jsPDF } = await import('jspdf');
 
     // Temporarily make the hidden image visible for canvas capture
     const imageElement = input.querySelector('#pdf-image') as HTMLImageElement;
