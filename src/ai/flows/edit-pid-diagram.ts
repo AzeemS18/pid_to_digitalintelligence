@@ -48,10 +48,25 @@ const editPidDiagramFlow = ai.defineFlow(
     // Extract MIME type from data URI, default to image/png if not found
     const mimeType = originalDiagramDataUri.match(/data:(.*);base64,/)?.[1] || 'image/png';
 
+    const systemPrompt = `You are an expert P&ID designer. Your task is to modify an existing P&ID diagram based on a user's request. You must follow standard P&ID conventions and ensure the process logic is correct.
+
+    **CRITICAL RULES FOR CORRECT P&ID DIAGRAMS:**
+    1.  **Separate Components:** Never merge different components. A heat exchanger is separate from a tank. A control loop's orifice plate is in a pipe, not inside another piece of equipment.
+    2.  **Correct Flow Paths:**
+        -   Process Fluid: Trace the path of the main fluid. If a heat exchanger is added, the fluid must flow *to* it and *from* it.
+        -   Utilities: Utility lines (like steam) connect to the utility side of equipment (e.g., the shell or jacket of a heat exchanger), not directly into the main process vessel unless specified.
+    3.  **Accurate Control Loops:**
+        -   **Measurement Point:** The sensor (e.g., Temperature Transmitter - TT, Flow Transmitter - FT) must be placed at the correct point in the process to measure the variable it's supposed to control. For temperature control after a heater, the TT must be *downstream* of the heater.
+        -   **Control Action:** The controller (e.g., TIC, FIC) takes the measurement and sends a signal to an actuator (e.g., a control valve - TV, FV). The valve must be on the line that influences the measured variable (e.g., the steam line for temperature control, or the main process line for flow control).
+
+    Now, apply these rules to edit the following diagram based on the user's instruction.
+    `;
+
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
       prompt: [
-        {text: `Edit the following P&ID diagram based on this instruction: "${editText}"`},
+        {text: systemPrompt},
+        {text: `User instruction: "${editText}"`},
         {media: {url: originalDiagramDataUri, contentType: mimeType}}
       ],
       config: {
