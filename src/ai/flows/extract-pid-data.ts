@@ -32,6 +32,11 @@ const ExtractPidDataOutputSchema = z.object({
       .describe(
         'The extracted components from the P&ID in DEXPI XML format. This should be a valid XML string.'
       ),
+    dexpiJsonData: z
+      .string()
+      .describe(
+        'The extracted components from the P&ID in DEXPI JSON format. This should be a valid JSON string.'
+      ),
     issues: z
       .array(z.object({
         severity: z.enum(['Low', 'Medium', 'High']).describe('The severity of the potential issue.'),
@@ -55,8 +60,9 @@ Your task is to analyze the provided P&ID diagram and generate a comprehensive r
 
 1.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
 2.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
-3.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-4.  **Analyze Pipeline Logic, Safety, and Standards Conformance**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). This includes, but is not limited to:
+3.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
+4.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
+5.  **Analyze Pipeline Logic, Safety, and Standards Conformance**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). This includes, but is not limited to:
     -   **Correct Flow Paths**: Ensure fluids and materials flow logically. Check for dead legs, incorrect connections, and impossible flow paths.
     -   **Control Loop Integrity**: Verify that control loops are complete and logical. The sensor (e.g., TT, FT, PT) must measure the correct variable, and the final control element (e.g., a control valve) must be able to influence it.
     -   **Safety and Best Practices**: Identify missing safety components (like pressure relief valves on vessels), inadequate isolation for maintenance, incorrect instrument placement, or other deviations from standard engineering and safety best practices.

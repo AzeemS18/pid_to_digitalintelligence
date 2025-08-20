@@ -207,15 +207,19 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
                  <div className="flex items-center justify-between w-full">
                    <div className="flex items-center gap-2">
                      <Code />
-                     <span className="font-semibold">DEXPI Data (XML)</span>
+                     <span className="font-semibold">DEXPI Data (XML/JSON)</span>
                    </div>
                  </div>
                </AccordionTrigger>
                <AccordionContent>
-                 <div className="flex justify-end mb-2">
+                 <div className="flex justify-end gap-2 mb-2">
                    <Button variant="outline" size="sm" onClick={() => handleDownload(analysis.dexpiData, 'application/xml', `dexpi_${fileName}.xml`)}>
                      <FileDown className="mr-2" />
                      Download XML
+                   </Button>
+                   <Button variant="outline" size="sm" onClick={() => handleDownload(analysis.dexpiJsonData, 'application/json', `dexpi_${fileName}.json`)}>
+                     <FileDown className="mr-2" />
+                     Download JSON
                    </Button>
                  </div>
                  <ScrollArea className="h-72 w-full rounded-md border p-4 bg-muted/50">
