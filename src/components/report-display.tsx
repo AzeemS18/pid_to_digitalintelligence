@@ -129,7 +129,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     const imgHeight = canvas.height;
     const ratio = imgWidth / imgHeight;
     const width = pdfWidth - 20; // with margin
-    const height = width / ratio;
+    let height = width / ratio;
 
     let finalHeight = height;
     if (height > pdfHeight - 20) {
