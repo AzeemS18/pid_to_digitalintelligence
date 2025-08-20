@@ -16,14 +16,14 @@ export default function Home() {
             P&ID Decoder
           </h1>
           <p className="mt-2 text-lg text-muted-foreground">
-            Leverage AI to analyze existing P&ID diagrams or generate new ones from scratch.
+            Leverage AI to analyze, edit, and generate P&ID data and diagrams.
           </p>
         </header>
 
         <Tabs defaultValue="decoder" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="decoder">Decoder</TabsTrigger>
-            <TabsTrigger value="generator">Generator</TabsTrigger>
+            <TabsTrigger value="decoder">Analyze & Edit</TabsTrigger>
+            <TabsTrigger value="generator">Generate</TabsTrigger>
           </TabsList>
           <TabsContent value="decoder">
             <Card>

@@ -1,7 +1,7 @@
 'use server';
 
 import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
-import { generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
+import { GeneratePidDiagramOutput, generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
 import { editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 
 interface ExtractFormState {
@@ -11,7 +11,7 @@ interface ExtractFormState {
 }
 
 interface GenerateFormState {
-  data?: string;
+  data?: GeneratePidDiagramOutput;
   error?: string;
   timestamp?: number;
 }
@@ -70,11 +70,11 @@ export async function handleGenerateDiagram(
   try {
     const result = await generatePidDiagram({ description });
 
-    if (!result.diagramDataUri) {
+    if (!result.diagramDataUri || !result.dexpiData) {
         return { error: 'Failed to generate diagram. The AI model returned an empty result.' };
     }
 
-    return { data: result.diagramDataUri, timestamp: Date.now() };
+    return { data: result, timestamp: Date.now() };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';

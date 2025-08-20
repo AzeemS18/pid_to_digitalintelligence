@@ -24,7 +24,12 @@ const GeneratePidDiagramOutputSchema = z.object({
   diagramDataUri: z
     .string()
     .describe(
-      'A data URI containing the generated P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'      
+      'A data URI containing the generated P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'
+    ),
+  dexpiData: z
+    .string()
+    .describe(
+      'The generated components for the P&ID in DEXPI XML format. This should be a valid XML string.'
     ),
 });
 export type GeneratePidDiagramOutput = z.infer<typeof GeneratePidDiagramOutputSchema>;
@@ -33,38 +38,58 @@ export async function generatePidDiagram(input: GeneratePidDiagramInput): Promis
   return generatePidDiagramFlow(input);
 }
 
-const generatePidDiagramPrompt = ai.definePrompt({
-  name: 'generatePidDiagramPrompt',
-  input: {schema: GeneratePidDiagramInputSchema},
-  output: {schema: GeneratePidDiagramOutputSchema},
-  prompt: `You are an expert in creating Piping and Instrumentation Diagrams (P&IDs).
-
-  Based on the provided description, generate a P&ID diagram and return it as a data URI.
-
-  Description: {{{description}}}
-  Diagram: {{media url=diagramDataUri}}
-  `,
-});
-
 const generatePidDiagramFlow = ai.defineFlow(
   {
     name: 'generatePidDiagramFlow',
     inputSchema: GeneratePidDiagramInputSchema,
     outputSchema: GeneratePidDiagramOutputSchema,
   },
-  async input => {
+  async ({description}) => {
+    // 1. Generate DEXPI data from the description
+    const dexpiPrompt = ai.definePrompt({
+        name: 'generateDexpiPrompt',
+        input: { schema: z.object({ description: z.string() }) },
+        output: { schema: z.object({ dexpiData: z.string() }) },
+        prompt: `You are an expert in creating Piping and Instrumentation Diagrams (P&IDs) and the DEXPI standard.
+        Based on the provided description, generate a valid DEXPI XML document that represents the components and their relationships.
+        Ensure the XML is well-formed and adheres to DEXPI conventions.
+
+        Description: {{{description}}}
+        `,
+    });
+
+    const {output: dexpiOutput} = await dexpiPrompt({description});
+    if (!dexpiOutput?.dexpiData) {
+      throw new Error('Failed to generate DEXPI data.');
+    }
+    const {dexpiData} = dexpiOutput;
+
+    // 2. Generate an image from the DEXPI data
+    const imageGenerationPrompt = ai.definePrompt({
+        name: 'imageFromDexpiPrompt',
+        input: { schema: z.object({ dexpi: z.string() }) },
+        prompt: `You are an expert P&ID illustrator. Create a clean, clear, and accurate P&ID diagram based on the following DEXPI XML data.
+        Follow standard P&ID conventions for symbols and layout.
+
+        DEXPI Data:
+        \`\`\`xml
+        {{{dexpi}}}
+        \`\`\`
+        `,
+    });
+
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: input.description,
+      prompt: (await imageGenerationPrompt.render({input: {dexpi: dexpiData}})).prompt,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
       },
     });
 
     if (!media?.url) {
-      throw new Error('Failed to generate diagram image.');
+      throw new Error('Failed to generate diagram image from DEXPI data.');
     }
 
-    return {diagramDataUri: media.url};
+    return {diagramDataUri: media.url, dexpiData: dexpiData};
   }
 );
