@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare } from 'lucide-react';
+import { useRef, useState, useEffect } from 'react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -13,6 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import Chatbot from './chatbot';
+import DiagramEditor from './diagram-editor';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -20,8 +21,26 @@ interface ReportDisplayProps {
   fileName: string;
 }
 
-export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDisplayProps) {
+export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName: initialFileName }: ReportDisplayProps) {
+  
+  const [analysis, setAnalysis] = useState(initialAnalysis);
+  const [imageUrl, setImageUrl] = useState(initialImageUrl);
+  const [fileName, setFileName] = useState(initialFileName);
+  
   const reportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setAnalysis(initialAnalysis);
+    setImageUrl(initialImageUrl);
+    setFileName(initialFileName);
+  }, [initialAnalysis, initialImageUrl, initialFileName]);
+
+
+  const handleEditSuccess = (newData: { imageUrl: string; analysis: ExtractPidDataOutput; fileName: string; }) => {
+    setImageUrl(newData.imageUrl);
+    setAnalysis(newData.analysis);
+    setFileName(newData.fileName);
+  };
 
   const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High') => {
     switch (severity) {
@@ -147,6 +166,21 @@ export default function ReportDisplay({ analysis, imageUrl, fileName }: ReportDi
               </AccordionContent>
             </AccordionItem>
             
+            <AccordionItem value="edit">
+              <AccordionTrigger>
+                 <div className="flex items-center gap-2">
+                    <Pencil />
+                    <span className="font-semibold">Edit Diagram</span>
+                 </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <DiagramEditor
+                    originalDiagramDataUri={imageUrl}
+                    onEditSuccess={handleEditSuccess}
+                />
+              </AccordionContent>
+            </AccordionItem>
+
             <AccordionItem value="chatbot">
               <AccordionTrigger>
                  <div className="flex items-center gap-2">

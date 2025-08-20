@@ -3,6 +3,7 @@
 import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
 import { GeneratePidDiagramOutput, generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
 import { TroubleshootPidOutput, troubleshootPid } from '@/ai/flows/troubleshoot-pid';
+import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 
 interface ExtractFormState {
   data?: ExtractPidDataOutput;
@@ -21,6 +22,12 @@ export interface TroubleshootFormState {
   answer?: string;
   error?: string;
   timestamp?: number;
+}
+
+export interface EditFormState {
+    data?: EditPidDiagramOutput;
+    error?: string;
+    timestamp?: number;
 }
 
 
@@ -107,5 +114,32 @@ export async function handleTroubleshoot(
         console.error(e);
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
         return { question, error: `An error occurred: ${errorMessage}` };
+    }
+}
+
+export async function handleEditDiagram(
+    prevState: EditFormState,
+    formData: FormData
+): Promise<EditFormState> {
+    const editText = formData.get('editText') as string;
+    const originalDiagramDataUri = formData.get('originalDiagramDataUri') as string;
+
+    if (!editText || editText.trim().length < 5) {
+        return { error: 'Please provide a more detailed edit description (at least 5 characters).' };
+    }
+    if (!originalDiagramDataUri) {
+        return { error: 'The original diagram is missing.' };
+    }
+
+    try {
+        const result = await editPidDiagram({ originalDiagramDataUri, editText });
+        if (!result.editedDiagramDataUri) {
+            return { error: 'The AI did not return an edited diagram.' };
+        }
+        return { data: result, timestamp: Date.now() };
+    } catch (e) {
+        console.error(e);
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        return { error: `An error occurred during editing: ${errorMessage}` };
     }
 }
