@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import 'jspdf-autotable';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -44,7 +44,6 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   const [simulationError, setSimulationError] = useState<string | null>(null);
   const [isSimulationOpen, setIsSimulationOpen] = useState(false);
 
-  const reportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const { toast } = useToast();
 
@@ -82,41 +81,130 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   };
 
   const handleDownloadPdf = async () => {
-    const input = reportRef.current;
-    if (!input) return;
-    
-    // Dynamically import jsPDF
+    // Dynamically import jsPDF and autoTable
     const { default: jsPDF } = await import('jspdf');
+    const { default: autoTable } = await import('jspdf-autotable');
 
-    // Temporarily make the hidden image visible for canvas capture
-    const imageElement = input.querySelector('#pdf-image') as HTMLImageElement;
-    if (imageElement) imageElement.style.display = 'block';
+    const doc = new jsPDF('p', 'mm', 'a4');
+    const margin = 15;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const usableWidth = pageWidth - 2 * margin;
+    let y = margin;
 
-    const canvas = await html2canvas(input, {
-        scale: 2, // Higher scale for better quality
-        useCORS: true,
-    });
+    // --- Title ---
+    doc.setFontSize(22);
+    doc.setFont('helvetica', 'bold');
+    doc.text('P&ID Analysis Report', pageWidth / 2, y, { align: 'center' });
+    y += 8;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`File: ${currentFileName}`, pageWidth / 2, y, { align: 'center' });
+    y += 15;
 
-    // Hide the image again
-    if (imageElement) imageElement.style.display = 'none';
-
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = pdf.internal.pageSize.getHeight();
-    const imgWidth = canvas.width;
-    const imgHeight = canvas.height;
-    const ratio = imgWidth / imgHeight;
-    const width = pdfWidth - 20; // with margin
-    let height = width / ratio;
-
-    let finalHeight = height;
-    if (height > pdfHeight - 20) {
-        finalHeight = pdfHeight - 20;
+    // --- Diagram Image ---
+    if (imageRef.current) {
+        const img = imageRef.current;
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0);
+        const imgData = canvas.toDataURL('image/png');
+        
+        const imgProps = doc.getImageProperties(imgData);
+        const imgRatio = imgProps.width / imgProps.height;
+        const imgHeight = usableWidth / imgRatio;
+        
+        if (y + imgHeight > pageHeight - margin) {
+            doc.addPage();
+            y = margin;
+        }
+        
+        doc.addImage(imgData, 'PNG', margin, y, usableWidth, imgHeight);
+        y += imgHeight + 10;
     }
 
-    pdf.addImage(imgData, 'PNG', 10, 10, width, finalHeight);
-    pdf.save(`PID_Analysis_Report_${currentFileName}.pdf`);
+    const checkPageBreak = (heightNeeded: number) => {
+        if (y + heightNeeded > pageHeight - margin) {
+            doc.addPage();
+            y = margin;
+        }
+    };
+
+    // --- Summary Section ---
+    checkPageBreak(20);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Summary', margin, y);
+    y += 8;
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    const summaryLines = doc.splitTextToSize(currentAnalysis.summary, usableWidth);
+    doc.text(summaryLines, margin, y);
+    y += summaryLines.length * 5 + 10;
+    
+    // --- Issues & Recommendations Section ---
+    checkPageBreak(20);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Issues & Recommendations', margin, y);
+    y += 8;
+
+    if (currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0) {
+        const issueBody = currentAnalysis.analysis.issues.map(issue => [issue.severity, issue.description]);
+        autoTable(doc, {
+            head: [['Severity', 'Description']],
+            body: issueBody,
+            startY: y,
+            theme: 'grid',
+            headStyles: { fillColor: [46, 74, 98] }, // #2E4A62
+        });
+        y = (doc as any).lastAutoTable.finalY + 10;
+    } else {
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'italic');
+        doc.text('No potential issues or ambiguities were identified.', margin, y);
+        y += 10;
+    }
+    
+    // --- Component List Section ---
+    checkPageBreak(30);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Component List', margin, y);
+    y += 8;
+    if (currentAnalysis.components && currentAnalysis.components.length > 0) {
+        const compBody = currentAnalysis.components.map(c => [c.tag, c.name, c.description]);
+        autoTable(doc, {
+            head: [['Tag', 'Name', 'Description']],
+            body: compBody,
+            startY: y,
+            theme: 'striped',
+            headStyles: { fillColor: [46, 74, 98] },
+        });
+        y = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    // --- Connections List Section ---
+    checkPageBreak(30);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Connections List', margin, y);
+    y += 8;
+    if (currentAnalysis.connections && currentAnalysis.connections.length > 0) {
+        const connBody = currentAnalysis.connections.map(c => [c.sourceTag, c.targetTag, c.description]);
+        autoTable(doc, {
+            head: [['From (Source)', 'To (Target)', 'Description']],
+            body: connBody,
+            startY: y,
+            theme: 'striped',
+            headStyles: { fillColor: [46, 74, 98] },
+        });
+        y = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    doc.save(`PID_Analysis_Report_${currentFileName}.pdf`);
   };
 
   const handleEditSuccess = (newData: EditSuccessData) => {
@@ -213,9 +301,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
             <Image ref={imageRef} src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
         </div>
         
-        <div ref={reportRef} className="p-4 bg-background text-foreground">
-             {/* This image is hidden in the UI but included in the PDF */}
-            <img id="pdf-image" src={currentImageUrl} alt={currentFileName} style={{ display: 'none', width: '100%' }} />
+        <div className="p-4 bg-background text-foreground">
             <h1 className="text-2xl font-bold mb-4 sr-only">P&ID Analysis Report for {currentFileName}</h1>
 
           <Accordion type="multiple" defaultValue={['summary', 'issues']} className="w-full">
