@@ -111,7 +111,7 @@ const editPidDiagramFlow = ai.defineFlow(
 
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: renderedPrompt.prompt,
+      prompt: renderedPrompt,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
       },
