@@ -27,6 +27,11 @@ const ExtractPidDataOutputSchema = z.object({
         tag: z.string().describe('The component tag or ID from the diagram (e.g., "P-101").'),
         description: z.string().describe('A brief description of the component\'s function.'),
     })).describe('A list of components identified in the diagram.'),
+    connections: z.array(z.object({
+        sourceTag: z.string().describe('The tag of the source component for the connection.'),
+        targetTag: z.string().describe('The tag of the target component for the connection.'),
+        description: z.string().describe('A description of the connection or the substance flowing through it (e.g., "Process Water Feed").'),
+    })).describe('A list of connections (pipes, wires) between components.'),
     dexpiData: z
       .string()
       .describe(
@@ -63,10 +68,11 @@ Your task is to analyze the provided P&ID diagram and generate a comprehensive r
 
 1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
 2.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
-3.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
-4.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
-5.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-6.  **Analyze Logic, Safety, Standards, and AMBIGUITY**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** This includes, but is not limited to:
+3.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow (e.g., "Process Water Feed", "Control Signal"). Populate the 'connections' array.
+4.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
+5.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
+6.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
+7.  **Analyze Logic, Safety, Standards, and AMBIGUITY**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** This includes, but is not limited to:
     -   **Correct Flow Paths**: Ensure fluids and materials flow logically.
     -   **Control Loop Integrity**: Verify that control loops are complete and logical.
     -   **Safety and Best Practices**: Identify missing safety components (like relief valves) or incorrect instrument placement.

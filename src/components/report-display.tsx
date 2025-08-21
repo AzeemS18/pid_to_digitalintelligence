@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -108,8 +108,8 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   };
 
   const handleEditSuccess = (newData: EditSuccessData) => {
-    setCurrentImageUrl(newData.imageUrl);
     setCurrentAnalysis(newData.analysis);
+    setCurrentImageUrl(newData.imageUrl);
     setCurrentFileName(newData.fileName);
     setIsEdited(true);
   };
@@ -290,6 +290,41 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                  )}
                </AccordionContent>
              </AccordionItem>
+             
+            <AccordionItem value="connections">
+              <AccordionTrigger>
+                <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center gap-2">
+                    <Waypoints />
+                    <span className="font-semibold">Connections List</span>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                {currentAnalysis.connections && currentAnalysis.connections.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>From (Source)</TableHead>
+                        <TableHead>To (Target)</TableHead>
+                        <TableHead>Description</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {currentAnalysis.connections.map((conn, index) => (
+                        <TableRow key={index}>
+                          <TableCell className="font-mono">{conn.sourceTag}</TableCell>
+                          <TableCell className="font-mono">{conn.targetTag}</TableCell>
+                          <TableCell>{conn.description}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="p-4 text-muted-foreground">No connections were identified.</p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
             
             <AccordionItem value="dexpi">
                <AccordionTrigger>
