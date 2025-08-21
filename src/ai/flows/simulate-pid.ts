@@ -26,12 +26,6 @@ const SimulatePidInputSchema = z.object({
 export type SimulatePidInput = z.infer<typeof SimulatePidInputSchema>;
 
 
-const FlowPathSchema = z.object({
-  pathId: z.string().describe('A unique identifier for this flow path.'),
-  description: z.string().describe('A description of what is flowing, e.g., "Main Process Feed".'),
-  points: z.array(z.object({ x: z.number(), y: z.number() })).describe('An ordered array of x, y coordinates that define the flow path.'),
-});
-
 const DataPointSchema = z.object({
   pointId: z.string().describe('A unique identifier for this data point.'),
   tag: z.string().describe('The tag of the component this data belongs to, e.g., "P-101".'),
@@ -42,7 +36,6 @@ const DataPointSchema = z.object({
 
 
 const SimulatePidOutputSchema = z.object({
-  flowPaths: z.array(FlowPathSchema).describe('An array of flow paths to be animated on the diagram.'),
   dataPoints: z.array(DataPointSchema).describe('An array of data points to be displayed on the diagram.'),
 });
 export type SimulatePidOutput = z.infer<typeof SimulatePidOutputSchema>;
@@ -64,21 +57,14 @@ const prompt = ai.definePrompt({
     temperature: 0,
   },
   prompt: `You are a process simulation expert. Your task is to analyze a P&ID diagram and generate data for a visual simulation.
-The simulation will show fluid flow directions and display key operational values on the diagram.
+The simulation will display key operational values on the diagram.
 
 You will be given the P&ID diagram image, its dimensions (width and height), and the structured DEXPI data for the components.
 All coordinates you return MUST be within these dimensions.
 
 **Instructions:**
 
-1.  **Trace Flow Paths:**
-    *   **Visually analyze the provided image.** Identify all major process pipelines.
-    *   Use the DEXPI data to understand the connections between components.
-    *   For each continuous flow path, create an ordered sequence of x, y coordinates that accurately trace its centerline **on the image**.
-    *   The coordinates must start at the beginning of the flow (e.g., an inlet) and end at the destination (e.g., a tank or an outlet).
-    *   The path should be as smooth as possible, following the visual pipes.
-
-2.  **Generate Data Points:**
+1.  **Generate Data Points:**
     *   For key equipment like pumps, heat exchangers, and control valves, generate plausible operational data.
     *   For each data point, specify the component tag it belongs to, a label for the data (e.g., "Pressure", "Temp", "Flow"), a realistic value with units (e.g., "150 PSI", "85 °C", "100 GPM"), and an x, y position for the label on the diagram.
     *   The position should be placed near the relevant component **on the image** but not overlapping with other text or symbols.
