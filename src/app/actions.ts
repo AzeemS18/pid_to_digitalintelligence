@@ -61,6 +61,7 @@ export async function handleExtractData(
     // Now, highlight the components
     const { highlightedImageUrl } = await highlightComponents({
         diagramDataUri: dataUri,
+        contentType: file.type,
         components: analysisResult.components,
     });
 
@@ -89,8 +90,12 @@ export async function handleGenerateDiagram(
         return { error: 'Failed to generate diagram. The AI model returned an empty result.' };
     }
     
+    // The data URI from the generation result includes the MIME type.
+    const contentType = result.diagramDataUri.match(/data:(.*);base64,/)?.[1] || 'image/png';
+    
     const { highlightedImageUrl } = await highlightComponents({
         diagramDataUri: result.diagramDataUri,
+        contentType: contentType,
         components: result.components,
     });
 
@@ -144,14 +149,16 @@ export async function handleEditDiagram(
     }
 
     try {
-        const result = await editDiagram({ originalDiagramDataUri, editText });
+        const result = await editPidDiagram({ originalDiagramDataUri, editText });
         if (!result.editedDiagramDataUri) {
             return { error: 'The AI did not return an edited diagram.' };
         }
         
         // After editing, highlight the components on the new diagram
+        const contentType = result.editedDiagramDataUri.match(/data:(.*);base64,/)?.[1] || 'image/png';
         const { highlightedImageUrl } = await highlightComponents({
             diagramDataUri: result.editedDiagramDataUri,
+            contentType: contentType,
             components: result.analysis.components,
         });
         

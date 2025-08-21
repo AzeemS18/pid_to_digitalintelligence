@@ -29,6 +29,7 @@ const HighlightComponentsInputSchema = z.object({
     .describe(
       "A data URI of the P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  contentType: z.string().describe("The MIME type of the diagram image, e.g., 'image/png'."),
   components: z.array(HighlightComponentSchema),
 });
 export type HighlightComponentsInput = z.infer<
@@ -56,7 +57,7 @@ const highlightComponentsFlow = ai.defineFlow(
     inputSchema: HighlightComponentsInputSchema,
     outputSchema: HighlightComponentsOutputSchema,
   },
-  async ({diagramDataUri, components}) => {
+  async ({diagramDataUri, contentType, components}) => {
     // Generate a list of colors to use for highlighting.
     // Using a predefined list for consistency.
     const colors = [
@@ -94,7 +95,7 @@ ${highlightInstructions}
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
       prompt: [
         {text: promptText},
-        {media: {url: diagramDataUri, contentType: 'image/*'}},
+        {media: {url: diagramDataUri, contentType: contentType}},
       ],
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
