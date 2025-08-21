@@ -61,6 +61,9 @@ const editPidDiagramFlow = ai.defineFlow(
         name: 'dexpiEditPrompt',
         input: { schema: z.object({ originalDexpi: z.string(), editText: z.string() }) },
         output: { schema: z.object({ editedDexpiData: z.string() }) },
+        config: {
+            temperature: 0,
+        },
         prompt: `You are an expert in process engineering and the DEXPI standard for Piping and Instrumentation Diagrams (P&IDs).
         Your task is to modify an existing P&ID, provided as DEXPI XML, based on a user's natural language request.
         You must output a new, complete, and valid DEXPI XML document that incorporates the requested changes.
@@ -108,6 +111,7 @@ const editPidDiagramFlow = ai.defineFlow(
       prompt: imagePromptText,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
+        temperature: 0,
       },
     });
 

@@ -71,9 +71,12 @@ const prompt = ai.definePrompt({
   name: 'extractPidDataPrompt',
   input: {schema: ExtractPidDataInputSchema},
   output: {schema: ExtractPidDataOutputSchema},
-  prompt: `You are an expert P&ID data extractor and analyst for industrial processes. You are acting as an experienced process engineer with deep knowledge of engineering standards and safety protocols.
+  config: {
+    temperature: 0,
+  },
+  prompt: `You are an expert P&ID data extractor and analyst for industrial processes. You are acting as an experienced process engineer with deep knowledge of engineering standards and safety protocols. Your analysis must be deterministic and consistent.
 
-Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
+Your task is to analyze the provided P&ID diagram, which could be an image, a PDF, or a CAD file representation. Generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
 1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
 2.  **Summarize Components & Bounding Boxes**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, a brief description, and their bounding box coordinates (x, y, width, height) in pixels. Populate the 'components' array with this data. The top-left corner of the image is (0,0).
@@ -81,9 +84,9 @@ Your task is to analyze the provided P&ID diagram and generate a comprehensive r
 4.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
 5.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
 6.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-7.  **Analyze Logic, Safety, Standards, and AMBIGUITY**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** This includes, but is not limited to:
+7.  **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. This includes, but is not limited to:
     -   **Correct Flow Paths**: Ensure fluids and materials flow logically.
-    -   **Control Loop Integrity**: Verify that control loops are complete and logical.
+    -   **Control Loop Integrity**: Verify that control loops are complete and logical (sensor -> controller -> actuator).
     -   **Safety and Best Practices**: Identify missing safety components (like relief valves) or incorrect instrument placement.
     -   **Standards Conformance**: Assess against common principles from regulatory codes (e.g., ISO, ISA).
     -   **Ambiguity (Human-in-the-Loop)**: If a symbol is unclear, a line is hard to trace, or text is illegible, create an 'Info' severity issue describing the ambiguity and ask the user for clarification. For example: "The tag for the valve on the primary feed line is illegible. Please clarify." or "The destination of the pipe from the top of tank T-102 is unclear. Can you confirm where it leads?"

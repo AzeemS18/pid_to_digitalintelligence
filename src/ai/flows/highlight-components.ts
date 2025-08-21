@@ -99,6 +99,7 @@ ${highlightInstructions}
       ],
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
+        temperature: 0,
       },
     });
 

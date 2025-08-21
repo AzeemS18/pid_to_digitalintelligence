@@ -36,8 +36,11 @@ const prompt = ai.definePrompt({
   name: 'troubleshootPidPrompt',
   input: {schema: TroubleshootPidInputSchema},
   output: {schema: TroubleshootPidOutputSchema},
+  config: {
+    temperature: 0,
+  },
   prompt: `You are an expert maintenance and troubleshooting engineer for industrial process systems. You are acting as a helpful chatbot assistant.
-Your task is to answer the user's question based on the provided P&ID data in DEXPI format.
+Your task is to answer the user's question based on the provided P&ID data in DEXPI format. Your answers must be deterministic and consistent.
 
 Use your extensive knowledge of equipment operation, failure modes, and maintenance procedures to provide clear, concise, and actionable advice.
 

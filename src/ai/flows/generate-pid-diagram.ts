@@ -42,6 +42,9 @@ const generatePidDiagramFlow = ai.defineFlow(
         name: 'generateDexpiPrompt',
         input: { schema: z.object({ description: z.string() }) },
         output: { schema: z.object({ dexpiData: z.string() }) },
+        config: {
+          temperature: 0,
+        },
         prompt: `You are an expert in creating Piping and Instrumentation Diagrams (P&IDs) and the DEXPI standard.
         Based on the provided description, generate a valid DEXPI XML document that represents the components and their relationships.
         Ensure the XML is well-formed and adheres to DEXPI conventions. All text, labels, and annotations on the diagram must be in English.
@@ -71,6 +74,7 @@ const generatePidDiagramFlow = ai.defineFlow(
       prompt: imagePromptText,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
+        temperature: 0,
       },
     });
 
