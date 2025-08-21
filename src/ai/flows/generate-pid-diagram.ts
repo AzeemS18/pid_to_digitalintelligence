@@ -70,9 +70,11 @@ const generatePidDiagramFlow = ai.defineFlow(
         `,
     });
 
+    const renderedPrompt = await imageGenerationPrompt.render({input: {dexpi: dexpiData}});
+
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: await imageGenerationPrompt.render({input: {dexpi: dexpiData}}),
+      prompt: renderedPrompt.prompt,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
       },
