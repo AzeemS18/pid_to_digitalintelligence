@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, PercentCircle, RefreshCw } from 'lucide-react';
+import { useRef, useState, useEffect } from 'react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -13,8 +13,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import Chatbot from './chatbot';
-import { Progress } from './ui/progress';
 import DiagramEditor from './diagram-editor';
+import { cn } from '@/lib/utils';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput;
@@ -121,6 +121,22 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     setIsEdited(false);
   }
 
+  const renderStars = (rating: number) => {
+    const stars = [];
+    for (let i = 1; i <= 5; i++) {
+        stars.push(
+            <Star
+                key={i}
+                className={cn(
+                    "h-5 w-5",
+                    i <= rating ? "text-amber-400 fill-amber-400" : "text-muted-foreground/50"
+                )}
+            />
+        );
+    }
+    return stars;
+  };
+
   return (
     <Card className="w-full max-w-none">
        <CardHeader className="flex flex-row items-start justify-between gap-4">
@@ -168,23 +184,22 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
               <AccordionTrigger>
                  <div className="flex items-center gap-2">
                     <AlertTriangle />
-                    <span className="font-semibold">Analysis & Clarifications</span>
+                    <span className="font-semibold">Issues & Recommendations</span>
                  </div>
               </AccordionTrigger>
               <AccordionContent>
                 <div className="p-2 space-y-4">
                     <Card>
                        <CardHeader className="flex-row items-center gap-4 pb-2">
-                         <PercentCircle className="h-6 w-6 text-muted-foreground" />
+                         <Star className="h-6 w-6 text-muted-foreground" />
                          <div className="flex-1">
-                             <CardTitle className="text-base">AI Confidence Score</CardTitle>
-                             <CardDescription>Based on diagram quality and clarity.</CardDescription>
+                             <CardTitle className="text-base">Diagram Rating</CardTitle>
+                             <CardDescription>Based on quality, clarity, and completeness.</CardDescription>
                          </div>
-                         <span className="text-2xl font-bold text-primary">{currentAnalysis.analysis.confidenceScore}%</span>
+                         <div className="flex items-center gap-1">
+                           {renderStars(currentAnalysis.analysis.diagramRating)}
+                         </div>
                        </CardHeader>
-                       <CardContent>
-                         <Progress value={currentAnalysis.analysis.confidenceScore} className="h-2" />
-                       </CardContent>
                     </Card>
 
                     {currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0 ? (

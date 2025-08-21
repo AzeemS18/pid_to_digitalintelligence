@@ -38,7 +38,7 @@ const ExtractPidDataOutputSchema = z.object({
         'The extracted components from the P&ID in DEXPI JSON format. This should be a valid JSON string.'
       ),
     analysis: z.object({
-        confidenceScore: z.number().min(0).max(100).describe('An overall confidence score (0-100) in the accuracy of the analysis, based on diagram quality and clarity.'),
+        diagramRating: z.number().min(1).max(5).describe('An overall rating (1-5 stars) of the diagram based on its quality, clarity, and completeness.'),
         issues: z
           .array(z.object({
             severity: z.enum(['Low', 'Medium', 'High', 'Info']).describe('The severity of the potential issue or the nature of the clarification needed (e.g., "Info").'),
@@ -61,7 +61,7 @@ const prompt = ai.definePrompt({
 
 Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
-1.  **Assess Diagram Quality & Confidence**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'confidenceScore' from 0 (unreadable) to 100 (perfectly clear).
+1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
 2.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
 3.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
 4.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.
