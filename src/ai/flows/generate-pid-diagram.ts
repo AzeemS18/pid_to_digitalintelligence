@@ -57,24 +57,18 @@ const generatePidDiagramFlow = ai.defineFlow(
     const {dexpiData} = dexpiOutput;
 
     // 2. Generate an image from the DEXPI data
-    const imageGenerationPrompt = ai.definePrompt({
-        name: 'imageFromDexpiPrompt',
-        input: { schema: z.object({ dexpi: z.string() }) },
-        prompt: `You are an expert P&ID illustrator. Create a clean, clear, and accurate P&ID diagram based on the following DEXPI XML data.
+    const imagePromptText = `You are an expert P&ID illustrator. Create a clean, clear, and accurate P&ID diagram based on the following DEXPI XML data.
         Follow standard P&ID conventions for symbols and layout. All text, labels, and annotations on the diagram must be in English.
 
         DEXPI Data:
         \`\`\`xml
-        {{{dexpi}}}
+        ${dexpiData}
         \`\`\`
-        `,
-    });
-
-    const renderedPrompt = await imageGenerationPrompt.render({input: {dexpi: dexpiData}});
+        `;
 
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.0-flash-preview-image-generation',
-      prompt: renderedPrompt,
+      prompt: imagePromptText,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],
       },
