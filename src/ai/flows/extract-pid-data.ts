@@ -71,6 +71,7 @@ const prompt = ai.definePrompt({
   name: 'extractPidDataPrompt',
   input: {schema: ExtractPidDataInputSchema},
   output: {schema: ExtractPidDataOutputSchema},
+  model: 'googleai/gemini-1.5-pro-latest',
   config: {
     temperature: 0,
   },
