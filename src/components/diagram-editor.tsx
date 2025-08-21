@@ -34,6 +34,7 @@ interface DiagramEditorProps {
         imageUrl: string;
         analysis: ExtractPidDataOutput;
         fileName: string;
+        highlightedImageUrl: string;
       }) => void;
 }
 
@@ -47,10 +48,11 @@ export default function DiagramEditor({ originalDiagramDataUri, onEditSuccess }:
         imageUrl: state.data.editedDiagramDataUri,
         analysis: state.data.analysis,
         fileName: `Edited_P&ID_Diagram`,
+        highlightedImageUrl: state.data.highlightedImageUrl,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state.timestamp]);
 
 
   return (

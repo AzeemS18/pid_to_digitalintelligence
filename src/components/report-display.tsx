@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -17,7 +17,7 @@ import DiagramEditor from './diagram-editor';
 import { cn } from '@/lib/utils';
 
 interface ReportDisplayProps {
-  analysis: ExtractPidDataOutput;
+  analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
   imageUrl: string;
   fileName: string;
 }
@@ -26,12 +26,14 @@ interface EditSuccessData {
     imageUrl: string;
     analysis: ExtractPidDataOutput;
     fileName: string;
+    highlightedImageUrl: string;
 }
 
 export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName: initialFileName }: ReportDisplayProps) {
   const [currentAnalysis, setCurrentAnalysis] = useState(initialAnalysis);
   const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
   const [currentFileName, setCurrentFileName] = useState(initialFileName);
+  const [currentHighlightedImageUrl, setCurrentHighlightedImageUrl] = useState(initialAnalysis.highlightedImageUrl);
   const [isEdited, setIsEdited] = useState(false);
 
   const reportRef = useRef<HTMLDivElement>(null);
@@ -111,6 +113,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     setCurrentAnalysis(newData.analysis);
     setCurrentImageUrl(newData.imageUrl);
     setCurrentFileName(newData.fileName);
+    setCurrentHighlightedImageUrl(newData.highlightedImageUrl);
     setIsEdited(true);
   };
   
@@ -118,6 +121,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     setCurrentImageUrl(initialImageUrl);
     setCurrentAnalysis(initialAnalysis);
     setCurrentFileName(initialFileName);
+    setCurrentHighlightedImageUrl(initialAnalysis.highlightedImageUrl);
     setIsEdited(false);
   }
 
@@ -136,6 +140,11 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     }
     return stars;
   };
+  
+  const colors = [
+    '#FF0000', '#0000FF', '#00FF00', '#FFFF00', '#FF00FF', '#00FFFF',
+    '#FFA500', '#800080', '#008000', '#FFC0CB'
+  ];
 
   return (
     <Card className="w-full max-w-none">
@@ -217,6 +226,31 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                     ) : (
                       <p className="p-4 text-center text-muted-foreground">No potential issues or ambiguities were identified.</p>
                     )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="highlighted-image">
+              <AccordionTrigger>
+                 <div className="flex items-center gap-2">
+                    <Eye />
+                    <span className="font-semibold">Analyzed Image</span>
+                 </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className='p-2 space-y-4'>
+                    <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                        <Image src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" layout="fill" objectFit="contain" />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                        {currentAnalysis.components.map((comp, index) => (
+                            <div key={comp.tag} className="flex items-center gap-2 text-sm p-2 rounded-md border">
+                                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
+                                <span className="font-mono text-xs">{comp.tag}</span>
+                                <span className="text-muted-foreground truncate text-xs">{comp.name}</span>
+                            </div>
+                        ))}
+                    </div>
                 </div>
               </AccordionContent>
             </AccordionItem>

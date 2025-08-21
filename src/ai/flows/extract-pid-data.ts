@@ -20,13 +20,22 @@ const ExtractPidDataInputSchema = z.object({
 });
 export type ExtractPidDataInput = z.infer<typeof ExtractPidDataInputSchema>;
 
+const ComponentSchema = z.object({
+    name: z.string().describe('The name of the component (e.g., "Centrifugal Pump").'),
+    tag: z.string().describe('The component tag or ID from the diagram (e.g., "P-101").'),
+    description: z.string().describe('A brief description of the component\'s function.'),
+    bounds: z.object({
+        x: z.number().describe('The x-coordinate of the top-left corner of the bounding box.'),
+        y: z.number().describe('The y-coordinate of the top-left corner of the bounding box.'),
+        width: z.number().describe('The width of the bounding box.'),
+        height: z.number().describe('The height of the bounding box.'),
+    }).describe('The bounding box of the component in pixels.'),
+});
+export type Component = z.infer<typeof ComponentSchema>;
+
 const ExtractPidDataOutputSchema = z.object({
     summary: z.string().describe('A human-readable summary of the P&ID diagram.'),
-    components: z.array(z.object({
-        name: z.string().describe('The name of the component (e.g., "Centrifugal Pump").'),
-        tag: z.string().describe('The component tag or ID from the diagram (e.g., "P-101").'),
-        description: z.string().describe('A brief description of the component\'s function.'),
-    })).describe('A list of components identified in the diagram.'),
+    components: z.array(ComponentSchema).describe('A list of components identified in the diagram.'),
     connections: z.array(z.object({
         sourceTag: z.string().describe('The tag of the source component for the connection.'),
         targetTag: z.string().describe('The tag of the target component for the connection.'),
@@ -67,7 +76,7 @@ const prompt = ai.definePrompt({
 Your task is to analyze the provided P&ID diagram and generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
 1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
-2.  **Summarize Components**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, and a brief description. Populate the 'components' array with this data.
+2.  **Summarize Components & Bounding Boxes**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, a brief description, and their bounding box coordinates (x, y, width, height) in pixels. Populate the 'components' array with this data. The top-left corner of the image is (0,0).
 3.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow (e.g., "Process Water Feed", "Control Signal"). Populate the 'connections' array.
 4.  **Format as DEXPI**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed.
 5.  **Format as DEXPI JSON**: Convert the same extracted component data into a JSON format that mirrors the DEXPI structure.

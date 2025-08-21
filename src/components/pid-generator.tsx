@@ -65,7 +65,7 @@ export default function PidGenerator() {
                  <div className="h-4 bg-muted rounded w-1/4"></div>
                  <div className="h-4 bg-muted rounded w-3/4"></div>
              </div>
-             <div className="h-64 bg-muted rounded-lg animate-pulse"></div>
+             <div className="h-96 bg-muted rounded-lg animate-pulse"></div>
           </div>
         )}
         {!isPending && state?.data && (

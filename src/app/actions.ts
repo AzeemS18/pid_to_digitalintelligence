@@ -4,15 +4,16 @@ import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-dat
 import { GeneratePidDiagramOutput, generatePidDiagram } from '@/ai/flows/generate-pid-diagram';
 import { TroubleshootPidOutput, troubleshootPid } from '@/ai/flows/troubleshoot-pid';
 import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagram';
+import { highlightComponents } from '@/ai/flows/highlight-components';
 
 interface ExtractFormState {
-  data?: ExtractPidDataOutput;
+  data?: ExtractPidDataOutput & { highlightedImageUrl: string };
   error?: string;
   timestamp?: number;
 }
 
 interface GenerateFormState {
-  data?: GeneratePidDiagramOutput;
+  data?: GeneratePidDiagramOutput & { highlightedImageUrl: string };
   error?: string;
   timestamp?: number;
 }
@@ -25,7 +26,7 @@ export interface TroubleshootFormState {
 }
 
 export interface EditFormState {
-    data?: EditPidDiagramOutput;
+    data?: EditPidDiagramOutput & { highlightedImageUrl: string };
     error?: string;
     timestamp?: number;
 }
@@ -51,13 +52,19 @@ export async function handleExtractData(
     const base64 = Buffer.from(buffer).toString('base64');
     const dataUri = `data:${file.type};base64,${base64}`;
     
-    const result = await extractPidData({ photoDataUri: dataUri });
+    const analysisResult = await extractPidData({ photoDataUri: dataUri });
 
-    if (!result) {
+    if (!analysisResult) {
       return { error: 'Failed to extract data. The AI model returned an empty result.' };
     }
+    
+    // Now, highlight the components
+    const { highlightedImageUrl } = await highlightComponents({
+        diagramDataUri: dataUri,
+        components: analysisResult.components,
+    });
 
-    return { data: result, timestamp: Date.now() };
+    return { data: { ...analysisResult, highlightedImageUrl }, timestamp: Date.now() };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
@@ -81,8 +88,13 @@ export async function handleGenerateDiagram(
     if (!result.diagramDataUri || !result.dexpiData) {
         return { error: 'Failed to generate diagram. The AI model returned an empty result.' };
     }
+    
+    const { highlightedImageUrl } = await highlightComponents({
+        diagramDataUri: result.diagramDataUri,
+        components: result.components,
+    });
 
-    return { data: result, timestamp: Date.now() };
+    return { data: { ...result, highlightedImageUrl }, timestamp: Date.now() };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
@@ -132,11 +144,18 @@ export async function handleEditDiagram(
     }
 
     try {
-        const result = await editPidDiagram({ originalDiagramDataUri, editText });
+        const result = await editDiagram({ originalDiagramDataUri, editText });
         if (!result.editedDiagramDataUri) {
             return { error: 'The AI did not return an edited diagram.' };
         }
-        return { data: result, timestamp: Date.now() };
+        
+        // After editing, highlight the components on the new diagram
+        const { highlightedImageUrl } = await highlightComponents({
+            diagramDataUri: result.editedDiagramDataUri,
+            components: result.analysis.components,
+        });
+        
+        return { data: { ...result, highlightedImageUrl }, timestamp: Date.now() };
     } catch (e) {
         console.error(e);
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
