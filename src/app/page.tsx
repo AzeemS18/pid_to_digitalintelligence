@@ -74,8 +74,7 @@ export default function Home() {
                 </div>
               </div>
               <img
-                src="https://placehold.co/600x400.png"
-                data-ai-hint="process diagram blueprint"
+                src="https://images.unsplash.com/photo-1513257805917-a0da1146eb15?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGlwZXN8ZW58MHx8fHwxNzU1NzUyMTIxfDA&ixlib=rb-4.1.0&q=80&w=1080"
                 width="600"
                 height="400"
                 alt="Hero"
