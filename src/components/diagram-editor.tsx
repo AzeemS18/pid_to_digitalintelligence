@@ -1,12 +1,13 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Wand2, Loader2, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { handleEditDiagram, EditFormState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -31,7 +32,7 @@ interface DiagramEditorProps {
     originalDiagramDataUri: string;
     onEditSuccess: (newData: {
         imageUrl: string;
-        analysis: any;
+        analysis: ExtractPidDataOutput;
         fileName: string;
       }) => void;
 }
@@ -40,13 +41,17 @@ export default function DiagramEditor({ originalDiagramDataUri, onEditSuccess }:
   const initialState: EditFormState = { data: undefined, error: undefined, timestamp: Date.now() };
   const [state, formAction] = useActionState(handleEditDiagram, initialState);
 
-  if (state?.data) {
-    onEditSuccess({
-      imageUrl: state.data.editedDiagramDataUri,
-      analysis: state.data.analysis,
-      fileName: `Edited_P&ID_Diagram`,
-    });
-  }
+  useEffect(() => {
+    if (state?.data) {
+      onEditSuccess({
+        imageUrl: state.data.editedDiagramDataUri,
+        analysis: state.data.analysis,
+        fileName: `Edited_P&ID_Diagram`,
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
 
   return (
     <div className="space-y-4 p-4 border rounded-lg">
