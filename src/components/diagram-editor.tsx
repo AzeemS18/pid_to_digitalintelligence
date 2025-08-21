@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
-import { Wand2, Loader2, Image as ImageIcon, AlertCircle } from 'lucide-react';
+import { Wand2, Loader2, AlertCircle } from 'lucide-react';
 import { handleEditDiagram, EditFormState } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,9 +32,8 @@ interface DiagramEditorProps {
     originalDiagramDataUri: string;
     onEditSuccess: (newData: {
         imageUrl: string;
-        analysis: ExtractPidDataOutput;
+        analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
         fileName: string;
-        highlightedImageUrl: string;
       }) => void;
 }
 
@@ -46,13 +45,15 @@ export default function DiagramEditor({ originalDiagramDataUri, onEditSuccess }:
     if (state?.data) {
       onEditSuccess({
         imageUrl: state.data.editedDiagramDataUri,
-        analysis: state.data.analysis,
+        analysis: {
+          ...state.data.analysis,
+          highlightedImageUrl: state.data.highlightedImageUrl,
+        },
         fileName: `Edited_P&ID_Diagram`,
-        highlightedImageUrl: state.data.highlightedImageUrl,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.timestamp]);
+  }, [state.timestamp]); // Depend on the timestamp to re-trigger
 
 
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -9,12 +9,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import Chatbot from './chatbot';
 import DiagramEditor from './diagram-editor';
 import { cn } from '@/lib/utils';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from './ui/alert-dialog';
+import SimulationDisplay from './simulation-display';
+import { handleSimulate } from '@/app/actions';
+import type { SimulatePidOutput } from '@/ai/flows/simulate-pid';
+import { useToast } from '@/hooks/use-toast';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -24,9 +28,8 @@ interface ReportDisplayProps {
 
 interface EditSuccessData {
     imageUrl: string;
-    analysis: ExtractPidDataOutput;
+    analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
     fileName: string;
-    highlightedImageUrl: string;
 }
 
 export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName: initialFileName }: ReportDisplayProps) {
@@ -36,7 +39,14 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   const [currentHighlightedImageUrl, setCurrentHighlightedImageUrl] = useState(initialAnalysis.highlightedImageUrl);
   const [isEdited, setIsEdited] = useState(false);
 
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [simulationData, setSimulationData] = useState<SimulatePidOutput | null>(null);
+  const [simulationError, setSimulationError] = useState<string | null>(null);
+  const [isSimulationOpen, setIsSimulationOpen] = useState(false);
+
   const reportRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const { toast } = useToast();
 
   const getSeverityBadge = (severity: 'Low' | 'Medium' | 'High' | 'Info') => {
     switch (severity) {
@@ -113,7 +123,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     setCurrentAnalysis(newData.analysis);
     setCurrentImageUrl(newData.imageUrl);
     setCurrentFileName(newData.fileName);
-    setCurrentHighlightedImageUrl(newData.highlightedImageUrl);
+    setCurrentHighlightedImageUrl(newData.analysis.highlightedImageUrl);
     setIsEdited(true);
   };
   
@@ -140,6 +150,32 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     }
     return stars;
   };
+
+  const handleRunSimulation = async () => {
+    if (!imageRef.current) return;
+    setIsSimulating(true);
+    setSimulationError(null);
+
+    const formData = new FormData();
+    formData.append('dexpiData', currentAnalysis.dexpiData);
+    formData.append('diagramWidth', imageRef.current.width.toString());
+    formData.append('diagramHeight', imageRef.current.height.toString());
+
+    const result = await handleSimulate(undefined as any, formData);
+
+    if (result.data) {
+        setSimulationData(result.data);
+        setIsSimulationOpen(true);
+    } else {
+        setSimulationError(result.error || 'An unknown error occurred during simulation.');
+        toast({
+            variant: 'destructive',
+            title: 'Simulation Failed',
+            description: result.error,
+        });
+    }
+    setIsSimulating(false);
+  };
   
   const colors = [
     '#FF0000', '#0000FF', '#00FF00', '#FFFF00', '#FF00FF', '#00FFFF',
@@ -147,19 +183,24 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   ];
 
   return (
+    <>
     <Card className="w-full max-w-none">
-       <CardHeader className="flex flex-row items-start justify-between gap-4">
+       <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
         <div>
           <CardTitle>Analysis Report</CardTitle>
           <CardDescription className="mt-1">For file: {currentFileName}</CardDescription>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             {isEdited && (
               <Button onClick={handleRevert} variant="outline" size="sm">
                 <RefreshCw className="mr-2" />
                 Revert to Original
               </Button>
             )}
+             <Button onClick={handleRunSimulation} variant="outline" size="sm" disabled={isSimulating}>
+                {isSimulating ? <Loader2 className="mr-2 animate-spin" /> : <PlayCircle className="mr-2" />}
+                Simulate
+            </Button>
             <Button onClick={handleDownloadPdf} variant="outline" size="sm">
                 <Download className="mr-2" />
                 Download Report PDF
@@ -168,7 +209,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
         </CardHeader>
       <CardContent>
         <div className="relative aspect-video w-full overflow-hidden rounded-lg border mb-6">
-            <Image src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
+            <Image ref={imageRef} src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
         </div>
         
         <div ref={reportRef} className="p-4 bg-background text-foreground">
@@ -380,14 +421,43 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                      Download JSON
                    </Button>
                  </div>
-                 <ScrollArea className="h-72 w-full rounded-md border p-4 bg-muted/50">
+                 <div className="h-72 w-full rounded-md border bg-muted/50 p-4">
                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
-                 </ScrollArea>
+                 </div>
                </AccordionContent>
              </AccordionItem>
           </Accordion>
         </div>
       </CardContent>
     </Card>
+
+    <AlertDialog open={isSimulationOpen} onOpenChange={setIsSimulationOpen}>
+        <AlertDialogContent className="max-w-7xl">
+            <AlertDialogHeader>
+                <AlertDialogTitle>P&ID Simulation</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Showing animated process flow and key data points.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            
+            <div className="w-full">
+                {simulationData ? (
+                    <SimulationDisplay
+                        imageUrl={currentImageUrl}
+                        simulationData={simulationData}
+                    />
+                ) : (
+                    <div className="flex items-center justify-center h-96">
+                        <Loader2 className="animate-spin" />
+                    </div>
+                )}
+            </div>
+
+            <AlertDialogFooter>
+                <AlertDialogCancel>Close</AlertDialogCancel>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

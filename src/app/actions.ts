@@ -5,6 +5,7 @@ import { GeneratePidDiagramOutput, generatePidDiagram } from '@/ai/flows/generat
 import { TroubleshootPidOutput, troubleshootPid } from '@/ai/flows/troubleshoot-pid';
 import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 import { highlightComponents } from '@/ai/flows/highlight-components';
+import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
 
 interface ExtractFormState {
   data?: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -29,6 +30,11 @@ export interface EditFormState {
     data?: EditPidDiagramOutput & { highlightedImageUrl: string };
     error?: string;
     timestamp?: number;
+}
+
+export interface SimulateState {
+    data?: SimulatePidOutput;
+    error?: string;
 }
 
 
@@ -167,5 +173,24 @@ export async function handleEditDiagram(
         console.error(e);
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
         return { error: `An error occurred during editing: ${errorMessage}` };
+    }
+}
+
+export async function handleSimulate(prevState: SimulateState, formData: FormData): Promise<SimulateState> {
+    const dexpiData = formData.get('dexpiData') as string;
+    const diagramWidth = Number(formData.get('diagramWidth'));
+    const diagramHeight = Number(formData.get('diagramHeight'));
+  
+    if (!dexpiData) {
+      return { error: 'DEXPI data is missing, cannot run simulation.' };
+    }
+  
+    try {
+      const result = await simulatePid({ dexpiData, diagramWidth, diagramHeight });
+      return { data: result };
+    } catch (e) {
+      console.error(e);
+      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+      return { error: `An error occurred during simulation: ${errorMessage}` };
     }
 }
