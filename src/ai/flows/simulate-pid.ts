@@ -15,6 +15,11 @@ const SimulatePidInputSchema = z.object({
   dexpiData: z
     .string()
     .describe('The DEXPI XML data of the P&ID being analyzed.'),
+  diagramDataUri: z
+    .string()
+    .describe(
+      "A data URI of the P&ID diagram image, which includes a MIME type and uses Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
   diagramWidth: z.number().describe('The width of the diagram image in pixels.'),
   diagramHeight: z.number().describe('The height of the diagram image in pixels.'),
 });
@@ -49,28 +54,34 @@ export async function simulatePid(input: SimulatePidInput): Promise<SimulatePidO
 
 const prompt = ai.definePrompt({
   name: 'simulatePidPrompt',
-  input: {schema: SimulatePidInputSchema},
+  input: {schema: z.object({ // Only define what's used in the text prompt string
+    dexpiData: z.string(),
+    diagramWidth: z.number(),
+    diagramHeight: z.number(),
+  })},
   output: {schema: SimulatePidOutputSchema},
   config: {
     temperature: 0,
   },
-  prompt: `You are a process simulation expert. Your task is to analyze a P&ID diagram described in DEXPI format and generate data for a visual simulation.
+  prompt: `You are a process simulation expert. Your task is to analyze a P&ID diagram and generate data for a visual simulation.
 The simulation will show fluid flow directions and display key operational values on the diagram.
 
-You will be given the DEXPI data and the dimensions of the diagram image (width and height). All coordinates you return MUST be within these dimensions.
+You will be given the P&ID diagram image, its dimensions (width and height), and the structured DEXPI data for the components.
+All coordinates you return MUST be within these dimensions.
 
 **Instructions:**
 
 1.  **Trace Flow Paths:**
-    *   Identify all major process pipelines based on the 'Pipe' and 'ProcessSignalLine' components in the DEXPI data.
-    *   For each continuous flow path, create an ordered sequence of x, y coordinates that trace its route. The coordinates are available in the DEXPI data for each component and segment.
+    *   **Visually analyze the provided image.** Identify all major process pipelines.
+    *   Use the DEXPI data to understand the connections between components.
+    *   For each continuous flow path, create an ordered sequence of x, y coordinates that accurately trace its centerline **on the image**.
     *   The coordinates must start at the beginning of the flow (e.g., an inlet) and end at the destination (e.g., a tank or an outlet).
-    *   The path should be as smooth as possible, following the centerlines of the pipes.
+    *   The path should be as smooth as possible, following the visual pipes.
 
 2.  **Generate Data Points:**
     *   For key equipment like pumps, heat exchangers, and control valves, generate plausible operational data.
     *   For each data point, specify the component tag it belongs to, a label for the data (e.g., "Pressure", "Temp", "Flow"), a realistic value with units (e.g., "150 PSI", "85 °C", "100 GPM"), and an x, y position for the label on the diagram.
-    *   The position should be near the relevant component but not overlapping with other text or symbols.
+    *   The position should be placed near the relevant component **on the image** but not overlapping with other text or symbols.
 
 **P&ID Data (DEXPI):**
 \`\`\`xml
@@ -81,7 +92,7 @@ You will be given the DEXPI data and the dimensions of the diagram image (width 
 Width: {{{diagramWidth}}}px
 Height: {{{diagramHeight}}}px
 
-Generate the simulation data now.
+Now, analyze the provided diagram image and generate the simulation data.
 `,
 });
 
@@ -91,8 +102,19 @@ const simulatePidFlow = ai.defineFlow(
     inputSchema: SimulatePidInputSchema,
     outputSchema: SimulatePidOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async (input) => {
+    const {output} = await prompt(
+      // Pass text-based inputs to the prompt function
+      {
+          dexpiData: input.dexpiData,
+          diagramWidth: input.diagramWidth,
+          diagramHeight: input.diagramHeight
+      }, 
+      // Pass multi-modal parts (like images) as the second argument
+      {
+        media: [{ url: input.diagramDataUri }]
+      }
+    );
     return output!;
   }
 );

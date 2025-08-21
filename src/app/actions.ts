@@ -178,15 +178,19 @@ export async function handleEditDiagram(
 
 export async function handleSimulate(prevState: SimulateState, formData: FormData): Promise<SimulateState> {
     const dexpiData = formData.get('dexpiData') as string;
+    const diagramDataUri = formData.get('diagramDataUri') as string;
     const diagramWidth = Number(formData.get('diagramWidth'));
     const diagramHeight = Number(formData.get('diagramHeight'));
   
     if (!dexpiData) {
       return { error: 'DEXPI data is missing, cannot run simulation.' };
     }
+    if (!diagramDataUri) {
+      return { error: 'Diagram image is missing, cannot run simulation.' };
+    }
   
     try {
-      const result = await simulatePid({ dexpiData, diagramWidth, diagramHeight });
+      const result = await simulatePid({ dexpiData, diagramDataUri, diagramWidth, diagramHeight });
       return { data: result };
     } catch (e) {
       console.error(e);

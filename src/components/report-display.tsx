@@ -158,8 +158,9 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
 
     const formData = new FormData();
     formData.append('dexpiData', currentAnalysis.dexpiData);
-    formData.append('diagramWidth', imageRef.current.width.toString());
-    formData.append('diagramHeight', imageRef.current.height.toString());
+    formData.append('diagramDataUri', currentImageUrl);
+    formData.append('diagramWidth', imageRef.current.naturalWidth.toString());
+    formData.append('diagramHeight', imageRef.current.naturalHeight.toString());
 
     const result = await handleSimulate(undefined as any, formData);
 
