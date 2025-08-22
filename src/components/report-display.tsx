@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
@@ -10,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import Image from 'next/image';
 import Chatbot from './chatbot';
 import DiagramEditor from './diagram-editor';
 import { cn } from '@/lib/utils';
@@ -298,7 +298,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
         </CardHeader>
       <CardContent>
         <div className="relative aspect-video w-full overflow-hidden rounded-lg border mb-6">
-            <Image ref={imageRef} src={currentImageUrl} alt="P&ID diagram" layout="fill" objectFit="contain" />
+            <img ref={imageRef} src={currentImageUrl} alt="P&ID diagram" className="w-full h-full object-contain" />
         </div>
         
         <div className="p-4 bg-background text-foreground">
@@ -368,7 +368,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
               <AccordionContent>
                 <div className='p-2 space-y-4'>
                     <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
-                        <Image src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" layout="fill" objectFit="contain" />
+                        <img src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" className="w-full h-full object-contain" />
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                         {currentAnalysis.components.map((comp, index) => (
@@ -548,3 +548,5 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
+
+    
