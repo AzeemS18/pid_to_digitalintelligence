@@ -20,6 +20,7 @@ import { handleSimulate, handleConvert } from '@/app/actions';
 import type { SimulatePidOutput } from '@/ai/flows/simulate-pid';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from './ui/dropdown-menu';
+import { ScrollArea } from './ui/scroll-area';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -538,7 +539,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
               </AccordionContent>
             </AccordionItem>
             
-            <AccordionItem value="dexpi">
+            <AccordionItem value="dexpi-xml">
                <AccordionTrigger>
                  <div className="flex items-center justify-between w-full">
                    <div className="flex items-center gap-2">
@@ -548,9 +549,25 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                  </div>
                </AccordionTrigger>
                <AccordionContent>
-                 <div className="h-72 w-full rounded-md border bg-muted/50 p-4">
+                 <ScrollArea className="h-72 w-full rounded-md border bg-muted/50 p-4">
                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
+                 </ScrollArea>
+               </AccordionContent>
+             </AccordionItem>
+
+            <AccordionItem value="dexpi-json">
+               <AccordionTrigger>
+                 <div className="flex items-center justify-between w-full">
+                   <div className="flex items-center gap-2">
+                     <Code />
+                     <span className="font-semibold">DEXPI Data (JSON)</span>
+                   </div>
                  </div>
+               </AccordionTrigger>
+               <AccordionContent>
+                 <ScrollArea className="h-72 w-full rounded-md border bg-muted/50 p-4">
+                   <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiJsonData}</pre>
+                 </ScrollArea>
                </AccordionContent>
              </AccordionItem>
           </Accordion>
