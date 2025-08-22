@@ -166,7 +166,7 @@ export default function PidDecoder() {
                    ref={fileInputRef}
                    className="sr-only"
                    onChange={handleFileChange}
-                   accept="image/*,application/pdf,application/dxf"
+                   accept="image/*,application/pdf,application/dxf,application/postscript,image/svg+xml"
                  />
             </div>
             
