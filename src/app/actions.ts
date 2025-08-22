@@ -6,6 +6,8 @@ import { TroubleshootPidOutput, troubleshootPid } from '@/ai/flows/troubleshoot-
 import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 import { highlightComponents } from '@/ai/flows/highlight-components';
 import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
+import { ConvertDexpiOutput, convertDexpi, SupportedFormats } from '@/ai/flows/convert-dexpi';
+
 
 interface ExtractFormState {
   data?: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -37,6 +39,10 @@ export interface SimulateState {
     error?: string;
 }
 
+export interface ConvertState {
+    data?: ConvertDexpiOutput;
+    error?: string;
+}
 
 export async function handleExtractData(
   prevState: ExtractFormState,
@@ -196,5 +202,23 @@ export async function handleSimulate(prevState: SimulateState, formData: FormDat
       console.error(e);
       const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
       return { error: `An error occurred during simulation: ${errorMessage}` };
+    }
+}
+
+export async function handleConvert(prevState: ConvertState, formData: FormData): Promise<ConvertState> {
+    const dexpiData = formData.get('dexpiData') as string;
+    const outputFormat = formData.get('outputFormat') as SupportedFormats;
+
+    if (!dexpiData || !outputFormat) {
+      return { error: 'DEXPI data or output format is missing.' };
+    }
+  
+    try {
+      const result = await convertDexpi({ dexpiData, outputFormat });
+      return { data: result };
+    } catch (e) {
+      console.error(e);
+      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+      return { error: `An error occurred during conversion: ${errorMessage}` };
     }
 }

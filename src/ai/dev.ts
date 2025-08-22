@@ -8,3 +8,4 @@ import '@/ai/flows/troubleshoot-pid.ts';
 import '@/ai/flows/edit-pid-diagram.ts';
 import '@/ai/flows/highlight-components.ts';
 import '@/ai/flows/simulate-pid.ts';
+import '@/ai/flows/convert-dexpi.ts';

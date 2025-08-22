@@ -2,7 +2,7 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -16,9 +16,10 @@ import DiagramEditor from './diagram-editor';
 import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from './ui/alert-dialog';
 import SimulationDisplay from './simulation-display';
-import { handleSimulate } from '@/app/actions';
+import { handleSimulate, handleConvert } from '@/app/actions';
 import type { SimulatePidOutput } from '@/ai/flows/simulate-pid';
 import { useToast } from '@/hooks/use-toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -34,7 +35,7 @@ interface EditSuccessData {
 
 export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName: initialFileName }: ReportDisplayProps) {
   const [currentAnalysis, setCurrentAnalysis] = useState(initialAnalysis);
-  const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
+  const [currentImageUrl, setImageUrl] = useState(initialImageUrl);
   const [currentFileName, setCurrentFileName] = useState(initialFileName);
   const [currentHighlightedImageUrl, setCurrentHighlightedImageUrl] = useState(initialAnalysis.highlightedImageUrl);
   const [isEdited, setIsEdited] = useState(false);
@@ -43,6 +44,8 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   const [simulationData, setSimulationData] = useState<SimulatePidOutput | null>(null);
   const [simulationError, setSimulationError] = useState<string | null>(null);
   const [isSimulationOpen, setIsSimulationOpen] = useState(false);
+
+  const [isConverting, setIsConverting] = useState<string | null>(null);
 
   const imageRef = useRef<HTMLImageElement>(null);
   const { toast } = useToast();
@@ -209,14 +212,14 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
 
   const handleEditSuccess = (newData: EditSuccessData) => {
     setCurrentAnalysis(newData.analysis);
-    setCurrentImageUrl(newData.imageUrl);
+    setImageUrl(newData.imageUrl);
     setCurrentFileName(newData.fileName);
     setCurrentHighlightedImageUrl(newData.analysis.highlightedImageUrl);
     setIsEdited(true);
   };
   
   const handleRevert = () => {
-    setCurrentImageUrl(initialImageUrl);
+    setImageUrl(initialImageUrl);
     setCurrentAnalysis(initialAnalysis);
     setCurrentFileName(initialFileName);
     setCurrentHighlightedImageUrl(initialAnalysis.highlightedImageUrl);
@@ -265,6 +268,27 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     }
     setIsSimulating(false);
   };
+
+  const handleConversion = async (format: 'rdf/xml') => {
+    setIsConverting(format);
+    const formData = new FormData();
+    formData.append('dexpiData', currentAnalysis.dexpiData);
+    formData.append('outputFormat', format);
+
+    const result = await handleConvert(undefined as any, formData);
+
+    if (result.data) {
+        const extension = format.split('/')[1] || 'txt';
+        handleDownload(result.data.convertedData, `application/${extension}`, `converted_data_${currentFileName}.${extension}`);
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Conversion Failed',
+            description: result.error,
+        });
+    }
+    setIsConverting(null);
+  };
   
   const colors = [
     '#FF0000', '#0000FF', '#00FF00', '#FFFF00', '#FF00FF', '#00FFFF',
@@ -290,10 +314,33 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 {isSimulating ? <Loader2 className="mr-2 animate-spin" /> : <PlayCircle className="mr-2" />}
                 Simulate
             </Button>
-            <Button onClick={handleDownloadPdf} variant="outline" size="sm">
-                <Download className="mr-2" />
-                Download Report PDF
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Download className="mr-2" />
+                  Download
+                  <ChevronDown className="ml-2" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleDownloadPdf}>
+                  Full Report (PDF)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDownloadCsv}>
+                  Component List (CSV)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
+                  DEXPI Data (XML)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
+                  DEXPI Data (JSON)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleConversion('rdf/xml')} disabled={isConverting === 'rdf/xml'}>
+                  {isConverting === 'rdf/xml' ? <Loader2 className="mr-2 animate-spin" /> : null}
+                  Convert to RDF/XML
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
         </div>
         </CardHeader>
       <CardContent>
@@ -498,16 +545,6 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                  </div>
                </AccordionTrigger>
                <AccordionContent>
-                 <div className="flex justify-end gap-2 mb-2">
-                   <Button variant="outline" size="sm" onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
-                     <FileDown className="mr-2" />
-                     Download XML
-                   </Button>
-                   <Button variant="outline" size="sm" onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
-                     <FileDown className="mr-2" />
-                     Download JSON
-                   </Button>
-                 </div>
                  <div className="h-72 w-full rounded-md border bg-muted/50 p-4">
                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
                  </div>
