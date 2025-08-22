@@ -4,30 +4,15 @@
  * @fileOverview Flow to convert DEXPI data to other formats.
  *
  * - convertDexpi - A function that converts DEXPI data to a specified format.
- * - ConvertDexpiInput - The input type for the convertDexpi function.
- * - ConvertDexpiOutput - The return type for the convertDexpi function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-export const SupportedFormatsSchema = z.enum(['rdf/xml']);
-export type SupportedFormats = z.infer<typeof SupportedFormatsSchema>;
-
-export const ConvertDexpiInputSchema = z.object({
-  dexpiData: z
-    .string()
-    .describe('The DEXPI XML data of the P&ID being analyzed.'),
-  outputFormat: SupportedFormatsSchema.describe(
-    'The desired output format.'
-  ),
-});
-export type ConvertDexpiInput = z.infer<typeof ConvertDexpiInputSchema>;
-
-const ConvertDexpiOutputSchema = z.object({
-  convertedData: z.string().describe('The data in the new format.'),
-});
-export type ConvertDexpiOutput = z.infer<typeof ConvertDexpiOutputSchema>;
+import {
+    ConvertDexpiInputSchema,
+    ConvertDexpiOutputSchema,
+    type ConvertDexpiInput,
+    type ConvertDexpiOutput,
+} from '@/lib/types';
 
 
 export async function convertDexpi(input: ConvertDexpiInput): Promise<ConvertDexpiOutput> {

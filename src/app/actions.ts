@@ -6,7 +6,8 @@ import { TroubleshootPidOutput, troubleshootPid } from '@/ai/flows/troubleshoot-
 import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagram';
 import { highlightComponents } from '@/ai/flows/highlight-components';
 import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
-import { ConvertDexpiOutput, convertDexpi, SupportedFormats } from '@/ai/flows/convert-dexpi';
+import { convertDexpi } from '@/ai/flows/convert-dexpi';
+import type { ConvertDexpiOutput, SupportedFormats } from '@/lib/types';
 
 
 interface ExtractFormState {
