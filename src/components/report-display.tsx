@@ -19,7 +19,7 @@ import SimulationDisplay from './simulation-display';
 import { handleSimulate, handleConvert } from '@/app/actions';
 import type { SimulatePidOutput } from '@/ai/flows/simulate-pid';
 import { useToast } from '@/hooks/use-toast';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from './ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from './ui/dropdown-menu';
 import { ScrollArea } from './ui/scroll-area';
 
 interface ReportDisplayProps {
@@ -324,24 +324,36 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   <ChevronDown className="ml-2" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel>Standard Formats</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
+                  DEXPI (XML)
+                  <span className="ml-auto text-xs text-muted-foreground">P&ID Interoperability</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleConversion('rdf/xml')} disabled={isConverting === 'rdf/xml'}>
+                  {isConverting === 'rdf/xml' && <Loader2 className="mr-2 animate-spin" />}
+                  ISO 15926 (RDF/XML)
+                  <span className="ml-auto text-xs text-muted-foreground">Process Data</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled>
+                  ISO 10303 (STEP)
+                  <span className="ml-auto text-xs text-muted-foreground">CAD Exchange</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled>
+                  ISO 19115 (XML/JSON)
+                  <span className="ml-auto text-xs text-muted-foreground">Geospatial</span>
+                </DropdownMenuItem>
+                
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Documents</DropdownMenuLabel>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleDownloadPdf}>
-                  Full Report (PDF)
+                  ISO 32000 (PDF)
+                  <span className="ml-auto text-xs text-muted-foreground">Full Report</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleDownloadCsv}>
                   Component List (CSV)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
-                  DEXPI Data (XML)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
-                  DEXPI Data (JSON)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleConversion('rdf/xml')} disabled={isConverting === 'rdf/xml'}>
-                  {isConverting === 'rdf/xml' ? <Loader2 className="mr-2 animate-spin" /> : null}
-                  Convert to RDF/XML
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -610,3 +622,5 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
+
+    
