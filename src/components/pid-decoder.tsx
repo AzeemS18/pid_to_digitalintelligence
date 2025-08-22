@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ReportDisplay from './report-display';
 import { Card, CardContent } from '@/components/ui/card';
-import Image from 'next/image';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 function SubmitButton() {
@@ -174,8 +173,8 @@ export default function PidDecoder() {
             {previewUrl && (
                 <Card>
                     <CardContent className="p-4 space-y-4">
-                        <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
-                           <Image src={previewUrl} alt={file?.name || 'P&ID preview'} layout="fill" objectFit="contain" />
+                        <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted/20">
+                           <img src={previewUrl} alt={file?.name || 'P&ID preview'} className="w-full h-full object-contain" />
                         </div>
                         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
                            <div className="font-semibold text-sm">{file?.name}</div>
