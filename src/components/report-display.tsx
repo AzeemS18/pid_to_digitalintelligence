@@ -2,7 +2,7 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle, ChevronDown, X } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -19,7 +19,7 @@ import SimulationDisplay from './simulation-display';
 import { handleSimulate, handleConvert } from '@/app/actions';
 import type { SimulatePidOutput } from '@/ai/flows/simulate-pid';
 import { useToast } from '@/hooks/use-toast';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from './ui/dropdown-menu';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -117,14 +117,22 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
         
         const imgProps = doc.getImageProperties(imgData);
         const imgRatio = imgProps.width / imgProps.height;
-        const imgHeight = usableWidth / imgRatio;
+        let imgHeight = usableWidth / imgRatio;
+        let imgWidth = usableWidth;
+
+        if (imgHeight > pageHeight * 0.4) {
+            imgHeight = pageHeight * 0.4;
+            imgWidth = imgHeight * imgRatio;
+        }
+
+        const x_pos = (pageWidth - imgWidth) / 2;
         
         if (y + imgHeight > pageHeight - margin) {
             doc.addPage();
             y = margin;
         }
         
-        doc.addImage(imgData, 'PNG', margin, y, usableWidth, imgHeight);
+        doc.addImage(imgData, 'PNG', x_pos, y, imgWidth, imgHeight);
         y += imgHeight + 10;
     }
 
@@ -144,44 +152,38 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
     const summaryLines = doc.splitTextToSize(currentAnalysis.summary, usableWidth);
+    checkPageBreak(summaryLines.length * 5 + 10);
     doc.text(summaryLines, margin, y);
     y += summaryLines.length * 5 + 10;
     
     // --- Issues & Recommendations Section ---
-    checkPageBreak(20);
-    doc.setFontSize(16);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Issues & Recommendations', margin, y);
-    y += 8;
-
     if (currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0) {
-        const issueBody = currentAnalysis.analysis.issues.map(issue => [issue.severity, issue.description]);
+        checkPageBreak(20);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Issues & Recommendations', margin, y);
+        y += 8;
+
         autoTable(doc, {
             head: [['Severity', 'Description']],
-            body: issueBody,
+            body: currentAnalysis.analysis.issues.map(issue => [issue.severity, issue.description]),
             startY: y,
             theme: 'grid',
             headStyles: { fillColor: [46, 74, 98] }, // #2E4A62
         });
         y = (doc as any).lastAutoTable.finalY + 10;
-    } else {
-        doc.setFontSize(11);
-        doc.setFont('helvetica', 'italic');
-        doc.text('No potential issues or ambiguities were identified.', margin, y);
-        y += 10;
     }
     
     // --- Component List Section ---
-    checkPageBreak(30);
-    doc.setFontSize(16);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Component List', margin, y);
-    y += 8;
     if (currentAnalysis.components && currentAnalysis.components.length > 0) {
-        const compBody = currentAnalysis.components.map(c => [c.tag, c.name, c.description]);
+        checkPageBreak(30);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Component List', margin, y);
+        y += 8;
         autoTable(doc, {
             head: [['Tag', 'Name', 'Description']],
-            body: compBody,
+            body: currentAnalysis.components.map(c => [c.tag, c.name, c.description]),
             startY: y,
             theme: 'striped',
             headStyles: { fillColor: [46, 74, 98] },
@@ -190,16 +192,15 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     }
 
     // --- Connections List Section ---
-    checkPageBreak(30);
-    doc.setFontSize(16);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Connections List', margin, y);
-    y += 8;
     if (currentAnalysis.connections && currentAnalysis.connections.length > 0) {
-        const connBody = currentAnalysis.connections.map(c => [c.sourceTag, c.targetTag, c.description]);
+        checkPageBreak(30);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Connections List', margin, y);
+        y += 8;
         autoTable(doc, {
             head: [['From (Source)', 'To (Target)', 'Description']],
-            body: connBody,
+            body: currentAnalysis.connections.map(c => [c.sourceTag, c.targetTag, c.description]),
             startY: y,
             theme: 'striped',
             headStyles: { fillColor: [46, 74, 98] },
@@ -329,12 +330,14 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 <DropdownMenuItem onClick={handleDownloadCsv}>
                   Component List (CSV)
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
                   DEXPI Data (XML)
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
                   DEXPI Data (JSON)
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleConversion('rdf/xml')} disabled={isConverting === 'rdf/xml'}>
                   {isConverting === 'rdf/xml' ? <Loader2 className="mr-2 animate-spin" /> : null}
                   Convert to RDF/XML
@@ -540,7 +543,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                  <div className="flex items-center justify-between w-full">
                    <div className="flex items-center gap-2">
                      <Code />
-                     <span className="font-semibold">DEXPI Data (XML/JSON)</span>
+                     <span className="font-semibold">DEXPI Data (XML)</span>
                    </div>
                  </div>
                </AccordionTrigger>
@@ -563,6 +566,11 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                     Showing animated process flow and key data points.
                 </AlertDialogDescription>
             </AlertDialogHeader>
+
+            <button onClick={() => setIsSimulationOpen(false)} className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+                <X className="h-4 w-4" />
+                <span className="sr-only">Close</span>
+            </button>
             
             <div className="w-full">
                 {simulationData ? (
@@ -585,5 +593,3 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
-
-    
