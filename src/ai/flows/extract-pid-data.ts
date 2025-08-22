@@ -45,12 +45,12 @@ const ExtractPidDataOutputSchema = z.object({
     dexpiData: z
       .string()
       .describe(
-        'The extracted components from the P&ID in DEXPI XML format. This must be a valid XML string.'
+        'The extracted components from the P&ID in DEXPI XML format. This must be a valid, pretty-printed XML string with proper indentation.'
       ),
     dexpiJsonData: z
       .string()
       .describe(
-        'The extracted components from the P&ID in DEXPI JSON format. This must be a valid JSON string that mirrors the structure of the XML data.'
+        'The extracted components from the P&ID in DEXPI JSON format. This must be a valid, pretty-printed JSON string with proper indentation that mirrors the structure of the XML data.'
       ),
     analysis: z.object({
         diagramRating: z.number().min(1).max(5).describe('An overall rating (1-5 stars) of the diagram based on its quality, clarity, and completeness.'),
@@ -82,8 +82,8 @@ Your task is to analyze the provided P&ID diagram, which could be an image, a PD
 1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
 2.  **Summarize Components & Bounding Boxes**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, a brief description, and their bounding box coordinates (x, y, width, height) in pixels. Populate the 'components' array with this data. The top-left corner of the image is (0,0).
 3.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow (e.g., "Process Water Feed", "Control Signal"). Populate the 'connections' array.
-4.  **Format as DEXPI XML**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed and valid. This is the 'dexpiData' field.
-5.  **Format as DEXPI JSON**: Convert the exact same extracted component data into a JSON format that mirrors the DEXPI structure. Ensure this is a valid JSON string. This is the 'dexpiJsonData' field.
+4.  **Format as DEXPI XML**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed, valid, and **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiData' field.
+5.  **Format as DEXPI JSON**: Convert the exact same extracted component data into a JSON format that mirrors the DEXPI structure. Ensure this is a valid JSON string and is **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiJsonData' field.
 6.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
 7.  **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. This includes, but is not limited to:
     -   **Correct Flow Paths**: Ensure fluids and materials flow logically.
