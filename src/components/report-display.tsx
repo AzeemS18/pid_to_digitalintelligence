@@ -324,44 +324,50 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   <ChevronDown className="ml-2" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel>Raw Data Formats</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Common Formats</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
-                  DEXPI (XML)
-                  <span className="ml-auto text-xs text-muted-foreground">P&ID Interoperability</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
-                  DEXPI (JSON)
-                  <span className="ml-auto text-xs text-muted-foreground">Web/API Integration</span>
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleDownloadCsv}>
                   Component List (CSV)
+                  <span className="ml-auto text-xs text-muted-foreground">For spreadsheets</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
+                  DEXPI Data (JSON)
+                  <span className="ml-auto text-xs text-muted-foreground">For web/APIs</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>Industry Standards</DropdownMenuLabel>
+                <DropdownMenuLabel>Industry & ISO Standards</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                
+                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
+                  P&ID Digital Exchange (DEXPI/XML)
+                  <span className="ml-auto text-xs text-muted-foreground">Interoperability</span>
+                </DropdownMenuItem>
+
                 <DropdownMenuItem onClick={() => handleConversion('rdf/xml')} disabled={isConverting === 'rdf/xml'}>
                   {isConverting === 'rdf/xml' && <Loader2 className="mr-2 animate-spin" />}
-                  ISO 15926 (RDF/XML)
-                  <span className="ml-auto text-xs text-muted-foreground">Process Data</span>
+                  Process Data Integration (ISO 15926)
+                  <span className="ml-auto text-xs text-muted-foreground">RDF/XML Format</span>
                 </DropdownMenuItem>
+
                 <DropdownMenuItem disabled>
-                  ISO 10303 (STEP)
-                  <span className="ml-auto text-xs text-muted-foreground">CAD Exchange</span>
+                  CAD Data Exchange (ISO 10303)
+                  <span className="ml-auto text-xs text-muted-foreground">STEP Format</span>
                 </DropdownMenuItem>
+                
                 <DropdownMenuItem disabled>
-                  ISO 19115 (XML/JSON)
-                  <span className="ml-auto text-xs text-muted-foreground">Geospatial</span>
+                  Geospatial Metadata (ISO 19115)
+                  <span className="ml-auto text-xs text-muted-foreground">XML/JSON Format</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>Documents</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+
                 <DropdownMenuItem onClick={handleDownloadPdf}>
-                  ISO 32000 (PDF)
-                  <span className="ml-auto text-xs text-muted-foreground">Full Report</span>
+                  Engineering Documentation (ISO 32000)
+                  <span className="ml-auto text-xs text-muted-foreground">PDF Report</span>
                 </DropdownMenuItem>
                 
               </DropdownMenuContent>
@@ -631,5 +637,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
+
+    
 
     
