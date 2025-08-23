@@ -16,36 +16,45 @@ export default function SimulationDisplay({ imageUrl, simulationData }: Simulati
       <Image src={imageUrl} alt="P&ID Simulation" layout="fill" objectFit="contain" />
       <svg className="absolute top-0 left-0 w-full h-full">
         {simulationData.dataPoints.map((point, index) => (
-            <g key={point.pointId} transform={`translate(${point.position.x}, ${point.position.y})`}>
+            <motion.g 
+              key={point.pointId} 
+              transform={`translate(${point.position.x}, ${point.position.y})`}
+              initial="hidden"
+              whileHover="visible"
+            >
+                {/* Visible hover target */}
+                <motion.circle 
+                    cx="0"
+                    cy="0"
+                    r="8" 
+                    className="fill-primary/50 stroke-primary"
+                    animate={{ scale: [1, 1.2, 1] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                />
                 <motion.foreignObject 
                     width="120" 
                     height="60"
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ 
-                        delay: index * 0.1,
-                        duration: 0.5,
+                    x="-60" // Center the box on the point
+                    y="-70" // Position above the point
+                    variants={{
+                        hidden: { opacity: 0, y: -60 },
+                        visible: { opacity: 1, y: -70 }
+                    }}
+                    transition={{
                         type: "spring",
-                        stiffness: 120,
+                        stiffness: 200,
+                        damping: 20
                     }}
                 >
-                  <motion.div
+                  <div
                     className="bg-background/80 border border-primary/50 rounded-lg p-1.5 text-xs text-foreground shadow-lg backdrop-blur-sm"
-                    animate={{ scale: [1, 1.05, 1] }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      repeatType: 'reverse',
-                      ease: 'easeInOut',
-                      delay: index * 0.2,
-                    }}
                   >
                         <div className="font-bold">{point.label}</div>
                         <div className="font-mono text-primary">{point.value}</div>
                         <div className="text-muted-foreground text-[10px]">{point.tag}</div>
-                    </motion.div>
+                    </div>
                 </motion.foreignObject>
-            </g>
+            </motion.g>
         ))}
       </svg>
     </div>
