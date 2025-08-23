@@ -29,7 +29,14 @@ export default function Chatbot({ dexpiData }: { dexpiData: string }) {
     { id: 1, type: 'bot', text: "Hello! I'm your maintenance and troubleshooting assistant. How can I help you with this P&ID today?" }
   ]);
   const [input, setInput] = useState('');
+  const [language, setLanguage] = useState('en');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setLanguage(window.navigator.language || 'en');
+    }
+  }, []);
 
   const initialState: TroubleshootFormState = {};
   const [state, formAction] = useActionState(handleTroubleshoot, initialState);
@@ -110,6 +117,7 @@ export default function Chatbot({ dexpiData }: { dexpiData: string }) {
             required
           />
           <input type="hidden" name="dexpiData" value={dexpiData} />
+          <input type="hidden" name="language" value={language} />
           <SubmitButton />
         </form>
       </div>

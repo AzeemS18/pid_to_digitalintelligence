@@ -126,6 +126,7 @@ export async function handleTroubleshoot(
 ): Promise<TroubleshootFormState> {
     const question = formData.get('question') as string;
     const dexpiData = formData.get('dexpiData') as string;
+    const language = formData.get('language') as string;
 
     if (!question || question.trim().length < 5) {
         return { error: 'Please ask a more detailed question (at least 5 characters).' };
@@ -135,7 +136,7 @@ export async function handleTroubleshoot(
     }
 
     try {
-        const result = await troubleshootPid({ dexpiData, question });
+        const result = await troubleshootPid({ dexpiData, question, language });
         if (!result.answer) {
             return { error: 'The chatbot did not return an answer.' };
         }

@@ -18,6 +18,7 @@ const TroubleshootPidInputSchema = z.object({
   question: z
     .string()
     .describe('The user\'s question about maintenance or troubleshooting.'),
+  language: z.string().optional().describe('The language for the chatbot to respond in (e.g., "Spanish", "French"). Defaults to English if not provided.'),
 });
 export type TroubleshootPidInput = z.infer<typeof TroubleshootPidInputSchema>;
 
@@ -41,6 +42,8 @@ const prompt = ai.definePrompt({
   },
   prompt: `You are an expert maintenance and troubleshooting engineer for industrial process systems. You are acting as a helpful chatbot assistant.
 Your task is to answer the user's question based on the provided P&ID data in DEXPI format. Your answers must be deterministic and consistent.
+
+You MUST respond in the following language: {{{language}}}. If no language is specified, respond in English.
 
 Use your extensive knowledge of equipment operation, failure modes, and maintenance procedures to provide clear, concise, and actionable advice.
 
