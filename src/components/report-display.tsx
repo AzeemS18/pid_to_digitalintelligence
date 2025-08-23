@@ -325,12 +325,23 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel>Standard Formats</DropdownMenuLabel>
+                <DropdownMenuLabel>Raw Data Formats</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiData, 'application/xml', `dexpi_${currentFileName}.xml`)}>
                   DEXPI (XML)
                   <span className="ml-auto text-xs text-muted-foreground">P&ID Interoperability</span>
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
+                  DEXPI (JSON)
+                  <span className="ml-auto text-xs text-muted-foreground">Web/API Integration</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDownloadCsv}>
+                  Component List (CSV)
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Industry Standards</DropdownMenuLabel>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => handleConversion('rdf/xml')} disabled={isConverting === 'rdf/xml'}>
                   {isConverting === 'rdf/xml' && <Loader2 className="mr-2 animate-spin" />}
                   ISO 15926 (RDF/XML)
@@ -352,9 +363,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   ISO 32000 (PDF)
                   <span className="ml-auto text-xs text-muted-foreground">Full Report</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDownloadCsv}>
-                  Component List (CSV)
-                </DropdownMenuItem>
+                
               </DropdownMenuContent>
             </DropdownMenu>
         </div>
