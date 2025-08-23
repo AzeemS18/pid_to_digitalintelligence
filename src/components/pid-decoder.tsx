@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect, useRef, useActionState } from 'react';
+import { useState, useEffect, useRef, useActionState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { UploadCloud, FileText, Loader2, RefreshCw } from 'lucide-react';
 import { handleExtractData } from '@/app/actions';
@@ -40,6 +41,8 @@ export default function PidDecoder() {
 
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
   const [state, formAction, isPending] = useActionState(handleExtractData, initialState);
+  const [isTransitionPending, startTransition] = useTransition();
+
 
   const { toast } = useToast();
 
@@ -111,8 +114,11 @@ export default function PidDecoder() {
         formRef.current.reset();
     }
     // Manually clear the action state by re-submitting with no file
-    const formData = new FormData(); 
-    formAction(formData);
+    startTransition(() => {
+        const formData = new FormData(); 
+        formAction(formData);
+    });
+
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
