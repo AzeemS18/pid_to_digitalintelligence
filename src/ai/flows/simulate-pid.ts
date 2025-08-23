@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -65,8 +66,9 @@ All coordinates you return MUST be within these dimensions.
 **Instructions:**
 
 1.  **Generate Data Points:**
-    *   For key equipment like pumps, heat exchangers, and control valves, generate plausible operational data.
-    *   For each data point, specify the component tag it belongs to, a label for the data (e.g., "Pressure", "Temp", "Flow"), a realistic value with units (e.g., "150 PSI", "85 °C", "100 GPM"), and an x, y position for the label on the diagram.
+    *   For key equipment, generate plausible operational data points for **temperature, pressure, and flow**.
+    *   For each data point, specify the component tag it belongs to, a label for the data (e.g., "Pressure", "Temperature", "Flow"), a realistic value with units (e.g., "150 PSI", "85 °C", "100 GPM"), and an x, y position for the label on the image.
+    *   Only generate a data point if it is relevant to the component (e.g., a pump would have pressure and flow, a heat exchanger would have temperature).
     *   The position should be placed near the relevant component **on the image** but not overlapping with other text or symbols.
 
 **P&ID Data (DEXPI):**
