@@ -32,6 +32,22 @@ function SubmitButton() {
   );
 }
 
+function LoadingIndicator() {
+    const { pending } = useFormStatus();
+    return pending && (
+        <div className="space-y-4 pt-4">
+           <div className="flex items-center justify-center flex-col gap-4 text-center">
+               <Loader2 className="h-8 w-8 animate-spin text-primary" />
+               <h3 className="text-xl font-semibold">Analyzing Diagram</h3>
+               <p className="text-muted-foreground">The AI is processing the diagram. This may take a moment...</p>
+           </div>
+            <div className="animate-pulse space-y-2 pt-8">
+                <div className="h-96 bg-muted rounded-lg animate-pulse"></div>
+            </div>
+        </div>
+     );
+}
+
 export default function PidDecoder() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -145,7 +161,7 @@ export default function PidDecoder() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto dotted-bg-green">
+    <div className="space-y-6 dotted-bg-green">
         <form ref={formRef} action={formAction} className="space-y-4">
             
             <div className="space-y-2">
@@ -191,20 +207,8 @@ export default function PidDecoder() {
                     </CardContent>
                 </Card>
             )}
+             <LoadingIndicator />
         </form>
-
-      {isPending && (
-         <div className="space-y-4 pt-4">
-            <div className="flex items-center justify-center flex-col gap-4 text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <h3 className="text-xl font-semibold">Analyzing Diagram</h3>
-                <p className="text-muted-foreground">The AI is processing the diagram. This may take a moment...</p>
-            </div>
-             <div className="animate-pulse space-y-2 pt-8">
-                 <div className="h-96 bg-muted rounded-lg animate-pulse"></div>
-             </div>
-         </div>
-      )}
 
       {state?.error && (
         <Alert variant="destructive">
