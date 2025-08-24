@@ -40,7 +40,7 @@ export default function PidDecoder() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const initialState = { data: undefined, error: undefined, timestamp: Date.now() };
-  const [state, formAction, isPending] = useActionState(handleExtractData, initialState);
+  const [state, formAction] = useActionState(handleExtractData, initialState);
   const [isTransitionPending, startTransition] = useTransition();
 
 
@@ -145,7 +145,7 @@ export default function PidDecoder() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto dotted-bg-green">
         <form ref={formRef} action={formAction} className="space-y-4">
             
             <div className="space-y-2">

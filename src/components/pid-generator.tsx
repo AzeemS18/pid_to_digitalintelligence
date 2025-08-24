@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useActionState } from 'react';
@@ -45,7 +46,7 @@ export default function PidGenerator() {
   }, [state, toast]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 dotted-bg-green">
       <form action={formAction} className="space-y-4">
         <Textarea
           name="description"
