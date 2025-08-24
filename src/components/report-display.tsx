@@ -350,10 +350,15 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   Process Data Integration (ISO 15926)
                   <span className="ml-auto text-xs text-muted-foreground">RDF/XML Format</span>
                 </DropdownMenuItem>
-
+                
                 <DropdownMenuItem disabled>
                   CAD Data Exchange (ISO 10303)
                   <span className="ml-auto text-xs text-muted-foreground">STEP Format</span>
+                </DropdownMenuItem>
+                
+                <DropdownMenuItem disabled>
+                  CAD Drawing (DWG)
+                  <span className="ml-auto text-xs text-muted-foreground">AutoCAD</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuItem disabled>
@@ -637,7 +642,3 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
-
-    
-
-    
