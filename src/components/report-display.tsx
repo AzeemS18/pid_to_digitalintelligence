@@ -2,8 +2,8 @@
 
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, AlertCircle, ChevronDown, X, LayoutGrid } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, AlertTriangle, FileText, Code, SlidersHorizontal, FileDown, MessageSquare, Pencil, Info, Star, RefreshCw, Waypoints, Eye, PlayCircle, Loader2, ChevronDown, X } from 'lucide-react';
 import type { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { ExtractPidDataOutput } from '@/ai/flows/extract-pid-data';
@@ -22,6 +22,8 @@ import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from './ui/dropdown-menu';
 import { ScrollArea } from './ui/scroll-area';
 import { SupportedFormats } from '@/lib/types';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -35,18 +37,13 @@ interface EditSuccessData {
     fileName: string;
 }
 
-type ReportSection = 'summary' | 'issues' | 'analyzed-image' | 'edit' | 'chatbot' | 'components' | 'connections' | 'dexpi-xml' | 'dexpi-json';
-
-
 export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: initialImageUrl, fileName: initialFileName }: ReportDisplayProps) {
   const [currentAnalysis, setCurrentAnalysis] = useState(initialAnalysis);
   const [currentImageUrl, setImageUrl] = useState(initialImageUrl);
   const [currentFileName, setCurrentFileName] = useState(initialFileName);
   const [currentHighlightedImageUrl, setCurrentHighlightedImageUrl] = useState(initialAnalysis.highlightedImageUrl);
   const [isEdited, setIsEdited] = useState(false);
-  const [activeSection, setActiveSection] = useState<ReportSection>('summary');
-
-
+  
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulationData, setSimulationData] = useState<SimulatePidOutput | null>(null);
   const [simulationError, setSimulationError] = useState<string | null>(null);
@@ -303,18 +300,6 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     '#FFA500', '#800080', '#008000', '#FFC0CB'
   ];
 
-  const navigationItems = [
-    { id: 'summary', label: 'Summary', icon: FileText },
-    { id: 'issues', label: 'Issues & Recommendations', icon: AlertTriangle },
-    { id: 'analyzed-image', label: 'Analyzed Image', icon: Eye },
-    { id: 'edit', label: 'Edit Diagram', icon: Pencil },
-    { id: 'chatbot', label: 'Maintenance Chat', icon: MessageSquare },
-    { id: 'components', label: 'Component List', icon: SlidersHorizontal },
-    { id: 'connections', label: 'Connections List', icon: Waypoints },
-    { id: 'dexpi-xml', label: 'DEXPI (XML)', icon: Code },
-    { id: 'dexpi-json', label: 'DEXPI (JSON)', icon: Code },
-  ];
-
   return (
     <>
     <Card className="w-full max-w-none">
@@ -408,144 +393,140 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
             <img ref={imageRef} src={currentImageUrl} alt="P&ID diagram" className="w-full h-full object-contain" />
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-8">
-            <nav className="flex flex-col gap-1">
-                {navigationItems.map(item => (
-                    <Button
-                        key={item.id}
-                        variant={activeSection === item.id ? 'secondary' : 'ghost'}
-                        className="justify-start"
-                        onClick={() => setActiveSection(item.id as ReportSection)}
-                    >
-                        <item.icon className="mr-2 h-4 w-4" />
-                        {item.label}
-                    </Button>
-                ))}
-            </nav>
+        <Tabs defaultValue="summary" className="w-full">
+            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-9">
+                <TabsTrigger value="summary">Summary</TabsTrigger>
+                <TabsTrigger value="issues">Issues</TabsTrigger>
+                <TabsTrigger value="analyzed-image">Analyzed Image</TabsTrigger>
+                <TabsTrigger value="edit">Edit</TabsTrigger>
+                <TabsTrigger value="chatbot">Chat</TabsTrigger>
+                <TabsTrigger value="components">Components</TabsTrigger>
+                <TabsTrigger value="connections">Connections</TabsTrigger>
+                <TabsTrigger value="dexpi-xml">DEXPI (XML)</TabsTrigger>
+                <TabsTrigger value="dexpi-json">DEXPI (JSON)</TabsTrigger>
+            </TabsList>
 
-            <div className="min-h-[600px]">
-                {activeSection === 'summary' && (
-                     <div className="text-base leading-relaxed p-2">
-                        {currentAnalysis.summary}
-                    </div>
-                )}
-                 {activeSection === 'issues' && (
-                    <div className="p-2 space-y-4">
-                        <Card>
-                           <CardHeader className="flex-row items-center gap-4 pb-2">
-                             <Star className="h-6 w-6 text-muted-foreground" />
-                             <div className="flex-1">
-                                 <CardTitle className="text-base">Diagram Rating</CardTitle>
-                                 <CardDescription>Based on quality, clarity, and completeness.</CardDescription>
-                             </div>
-                             <div className="flex items-center gap-1">
-                               {renderStars(currentAnalysis.analysis.diagramRating)}
-                             </div>
-                           </CardHeader>
-                        </Card>
+            <TabsContent value="summary" className="pt-6">
+                <div className="text-base leading-relaxed p-2">
+                    {currentAnalysis.summary}
+                </div>
+            </TabsContent>
+            <TabsContent value="issues" className="pt-6">
+                <div className="p-2 space-y-4">
+                    <Card>
+                        <CardHeader className="flex-row items-center gap-4 pb-2">
+                        <Star className="h-6 w-6 text-muted-foreground" />
+                        <div className="flex-1">
+                            <CardTitle className="text-base">Diagram Rating</CardTitle>
+                            <CardDescription>Based on quality, clarity, and completeness.</CardDescription>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            {renderStars(currentAnalysis.analysis.diagramRating)}
+                        </div>
+                        </CardHeader>
+                    </Card>
 
-                        {currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0 ? (
-                          <ul className="space-y-4">
-                            {currentAnalysis.analysis.issues.map((issue, index) => (
-                              <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
-                                <Badge variant={getSeverityBadge(issue.severity)} className="mt-1 capitalize flex-shrink-0">
-                                   {issue.severity === 'Info' ? <Info className="mr-1.5" /> : <AlertTriangle className="mr-1.5" />}
-                                   {issue.severity}
-                                </Badge>
-                                <p className="flex-1 text-sm">{issue.description}</p>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="p-4 text-center text-muted-foreground">No potential issues or ambiguities were identified.</p>
-                        )}
-                    </div>
-                )}
-                {activeSection === 'analyzed-image' && (
-                    <div className='p-2 space-y-4'>
-                        <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
-                            <img src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" className="w-full h-full object-contain" />
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                            {currentAnalysis.components.map((comp, index) => (
-                                <div key={comp.tag} className="flex items-center gap-2 text-sm p-2 rounded-md border">
-                                    <div className="w-4 h-4 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
-                                    <span className="font-mono text-xs">{comp.tag}</span>
-                                    <span className="text-muted-foreground truncate text-xs">{comp.name}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-                 {activeSection === 'edit' && (
-                    <DiagramEditor
-                        originalDiagramDataUri={currentImageUrl}
-                        onEditSuccess={handleEditSuccess}
-                    />
-                )}
-                {activeSection === 'chatbot' && (
-                    <Chatbot dexpiData={currentAnalysis.dexpiData} />
-                )}
-                {activeSection === 'components' && (
-                     <>
-                     <div className="flex justify-end mb-2">
-                       <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
-                         <FileDown className="mr-2" />
-                         Download CSV
-                       </Button>
-                     </div>
-                     <Table>
-                       <TableHeader>
-                         <TableRow>
-                           <TableHead>Tag</TableHead>
-                           <TableHead>Name</TableHead>
-                           <TableHead>Description</TableHead>
-                         </TableRow>
-                       </TableHeader>
-                       <TableBody>
-                         {currentAnalysis.components.map((comp, index) => (
-                           <TableRow key={index}>
-                             <TableCell className="font-mono">{comp.tag}</TableCell>
-                             <TableCell className="font-semibold">{comp.name}</TableCell>
-                             <TableCell>{comp.description}</TableCell>
-                           </TableRow>
-                         ))}
-                       </TableBody>
-                     </Table>
-                   </>
-                )}
-                {activeSection === 'connections' && (
-                     <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead>From (Source)</TableHead>
-                            <TableHead>To (Target)</TableHead>
-                            <TableHead>Description</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {currentAnalysis.connections.map((conn, index) => (
-                            <TableRow key={index}>
-                            <TableCell className="font-mono">{conn.sourceTag}</TableCell>
-                            <TableCell className="font-mono">{conn.targetTag}</TableCell>
-                            <TableCell>{conn.description}</TableCell>
-                            </TableRow>
+                    {currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0 ? (
+                        <ul className="space-y-4">
+                        {currentAnalysis.analysis.issues.map((issue, index) => (
+                            <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
+                            <Badge variant={getSeverityBadge(issue.severity)} className="mt-1 capitalize flex-shrink-0">
+                                {issue.severity === 'Info' ? <Info className="mr-1.5" /> : <AlertTriangle className="mr-1.5" />}
+                                {issue.severity}
+                            </Badge>
+                            <p className="flex-1 text-sm">{issue.description}</p>
+                            </li>
                         ))}
-                        </TableBody>
-                    </Table>
-                )}
-                 {activeSection === 'dexpi-xml' && (
-                    <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
-                        <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
-                    </ScrollArea>
-                 )}
-                 {activeSection === 'dexpi-json' && (
-                     <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
-                        <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiJsonData}</pre>
-                    </ScrollArea>
-                 )}
-            </div>
-        </div>
+                        </ul>
+                    ) : (
+                        <p className="p-4 text-center text-muted-foreground">No potential issues or ambiguities were identified.</p>
+                    )}
+                </div>
+            </TabsContent>
+            <TabsContent value="analyzed-image" className="pt-6">
+                <div className='p-2 space-y-4'>
+                    <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                        <img src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" className="w-full h-full object-contain" />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                        {currentAnalysis.components.map((comp, index) => (
+                            <div key={comp.tag} className="flex items-center gap-2 text-sm p-2 rounded-md border">
+                                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
+                                <span className="font-mono text-xs">{comp.tag}</span>
+                                <span className="text-muted-foreground truncate text-xs">{comp.name}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </TabsContent>
+            <TabsContent value="edit" className="pt-6">
+                <DiagramEditor
+                    originalDiagramDataUri={currentImageUrl}
+                    onEditSuccess={handleEditSuccess}
+                />
+            </TabsContent>
+            <TabsContent value="chatbot" className="pt-6">
+                <Chatbot dexpiData={currentAnalysis.dexpiData} />
+            </TabsContent>
+            <TabsContent value="components" className="pt-6">
+                <>
+                <div className="flex justify-end mb-2">
+                    <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
+                    <FileDown className="mr-2" />
+                    Download CSV
+                    </Button>
+                </div>
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>Tag</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Description</TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {currentAnalysis.components.map((comp, index) => (
+                        <TableRow key={index}>
+                        <TableCell className="font-mono">{comp.tag}</TableCell>
+                        <TableCell className="font-semibold">{comp.name}</TableCell>
+                        <TableCell>{comp.description}</TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+                </>
+            </TabsContent>
+            <TabsContent value="connections" className="pt-6">
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>From (Source)</TableHead>
+                        <TableHead>To (Target)</TableHead>
+                        <TableHead>Description</TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {currentAnalysis.connections.map((conn, index) => (
+                        <TableRow key={index}>
+                        <TableCell className="font-mono">{conn.sourceTag}</TableCell>
+                        <TableCell className="font-mono">{conn.targetTag}</TableCell>
+                        <TableCell>{conn.description}</TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+            </TabsContent>
+            <TabsContent value="dexpi-xml" className="pt-6">
+                <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
+                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
+                </ScrollArea>
+            </TabsContent>
+            <TabsContent value="dexpi-json" className="pt-6">
+                <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
+                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiJsonData}</pre>
+                </ScrollArea>
+            </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
 
@@ -585,3 +566,4 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   );
 }
 
+    
