@@ -34,7 +34,7 @@ const convertDexpiFlow = ai.defineFlow(
         config: {
             temperature: 0,
         },
-        prompt: `You are a data conversion expert specializing in process engineering formats.
+        prompt: `You are a data conversion expert specializing in process and CAD engineering formats.
         Your task is to convert the provided DEXPI XML data into the specified output format.
         Ensure the output is well-formed and accurately represents the component data from the input.
 
@@ -45,8 +45,20 @@ const convertDexpiFlow = ai.defineFlow(
 
         **Output Format:** {{{outputFormat}}}
         
-        When converting to RDF/XML, use a simple ontology. Use the component tag as the subject URI (e.g., "http://example.com/pid/P-101").
-        Use basic predicates like 'rdf:type', 'rdfs:label', 'dc:description', and a custom 'pid:connectsTo' for connections.
+        **Conversion Instructions:**
+
+        *   **If Output Format is 'rdf/xml'**:
+            *   Use a simple ontology. Use the component tag as the subject URI (e.g., "http://example.com/pid/P-101").
+            *   Use basic predicates like 'rdf:type', 'rdfs:label', 'dc:description', and a custom 'pid:connectsTo' for connections.
+
+        *   **If Output Format is 'dxf'**:
+            *   Generate a valid DXF (ASCII Drawing Exchange Format) file.
+            *   Use basic shapes for components: CIRCLE for pumps and tanks, LINE for pipes, simple polygons for valves or instruments.
+            *   Use TEXT entities for component tags, placing them near the corresponding component shape.
+            *   Create connection lines (LINE entities) between the coordinates of the connected components.
+            *   You must generate a complete DXF file structure including HEADER, CLASSES, TABLES, BLOCKS, ENTITIES, and OBJECTS sections, even if some are empty.
+            *   The ENTITIES section is where you will define the shapes and text.
+            *   Assume a 2D drawing plane. You can use arbitrary but logical coordinates for the component placements.
 
         Now, generate the converted data.
         `,

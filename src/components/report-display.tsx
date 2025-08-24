@@ -21,6 +21,7 @@ import type { SimulatePidOutput } from '@/ai/flows/simulate-pid';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from './ui/dropdown-menu';
 import { ScrollArea } from './ui/scroll-area';
+import { SupportedFormats } from '@/lib/types';
 
 interface ReportDisplayProps {
   analysis: ExtractPidDataOutput & { highlightedImageUrl: string };
@@ -271,7 +272,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     setIsSimulating(false);
   };
 
-  const handleConversion = async (format: 'rdf/xml') => {
+  const handleConversion = async (format: SupportedFormats) => {
     setIsConverting(format);
     const formData = new FormData();
     formData.append('dexpiData', currentAnalysis.dexpiData);
@@ -280,7 +281,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     const result = await handleConvert(undefined as any, formData);
 
     if (result.data) {
-        const extension = format.split('/')[1] || 'txt';
+        const extension = format.split('/')[1] || format;
         handleDownload(result.data.convertedData, `application/${extension}`, `converted_data_${currentFileName}.${extension}`);
     } else {
         toast({
@@ -356,8 +357,9 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   <span className="ml-auto text-xs text-muted-foreground">STEP Format</span>
                 </DropdownMenuItem>
                 
-                <DropdownMenuItem disabled>
-                  CAD Drawing (DWG)
+                <DropdownMenuItem onClick={() => handleConversion('dxf')} disabled={isConverting === 'dxf'}>
+                   {isConverting === 'dxf' && <Loader2 className="mr-2 animate-spin" />}
+                  CAD Drawing (DXF)
                   <span className="ml-auto text-xs text-muted-foreground">AutoCAD</span>
                 </DropdownMenuItem>
                 
