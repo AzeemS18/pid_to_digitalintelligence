@@ -408,129 +408,147 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
             </TabsList>
 
             <TabsContent value="summary" className="pt-6">
-                <div className="text-base leading-relaxed p-2">
-                    {currentAnalysis.summary}
+                <div className="dotted-bg-green">
+                    <div className="text-base leading-relaxed">
+                        {currentAnalysis.summary}
+                    </div>
                 </div>
             </TabsContent>
             <TabsContent value="issues" className="pt-6">
-                <div className="p-2 space-y-4">
-                    <Card>
-                        <CardHeader className="flex-row items-center gap-4 pb-2">
-                        <Star className="h-6 w-6 text-muted-foreground" />
-                        <div className="flex-1">
-                            <CardTitle className="text-base">Diagram Rating</CardTitle>
-                            <CardDescription>Based on quality, clarity, and completeness.</CardDescription>
-                        </div>
-                        <div className="flex items-center gap-1">
-                            {renderStars(currentAnalysis.analysis.diagramRating)}
-                        </div>
-                        </CardHeader>
-                    </Card>
+                <div className="dotted-bg-green">
+                    <div className="space-y-4">
+                        <Card>
+                            <CardHeader className="flex-row items-center gap-4 pb-2">
+                            <Star className="h-6 w-6 text-muted-foreground" />
+                            <div className="flex-1">
+                                <CardTitle className="text-base">Diagram Rating</CardTitle>
+                                <CardDescription>Based on quality, clarity, and completeness.</CardDescription>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                {renderStars(currentAnalysis.analysis.diagramRating)}
+                            </div>
+                            </CardHeader>
+                        </Card>
 
-                    {currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0 ? (
-                        <ul className="space-y-4">
-                        {currentAnalysis.analysis.issues.map((issue, index) => (
-                            <li key={index} className="flex items-start gap-4 p-3 rounded-lg border">
-                            <Badge variant={getSeverityBadge(issue.severity)} className="mt-1 capitalize flex-shrink-0">
-                                {issue.severity === 'Info' ? <Info className="mr-1.5" /> : <AlertTriangle className="mr-1.5" />}
-                                {issue.severity}
-                            </Badge>
-                            <p className="flex-1 text-sm">{issue.description}</p>
-                            </li>
-                        ))}
-                        </ul>
-                    ) : (
-                        <p className="p-4 text-center text-muted-foreground">No potential issues or ambiguities were identified.</p>
-                    )}
+                        {currentAnalysis.analysis.issues && currentAnalysis.analysis.issues.length > 0 ? (
+                            <ul className="space-y-4">
+                            {currentAnalysis.analysis.issues.map((issue, index) => (
+                                <li key={index} className="flex items-start gap-4 p-3 rounded-lg border bg-background/50">
+                                <Badge variant={getSeverityBadge(issue.severity)} className="mt-1 capitalize flex-shrink-0">
+                                    {issue.severity === 'Info' ? <Info className="mr-1.5" /> : <AlertTriangle className="mr-1.5" />}
+                                    {issue.severity}
+                                </Badge>
+                                <p className="flex-1 text-sm">{issue.description}</p>
+                                </li>
+                            ))}
+                            </ul>
+                        ) : (
+                            <p className="p-4 text-center text-muted-foreground">No potential issues or ambiguities were identified.</p>
+                        )}
+                    </div>
                 </div>
             </TabsContent>
             <TabsContent value="analyzed-image" className="pt-6">
-                <div className='p-2 space-y-4'>
-                    <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
-                        <img src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" className="w-full h-full object-contain" />
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                        {currentAnalysis.components.map((comp, index) => (
-                            <div key={comp.tag} className="flex items-center gap-2 text-sm p-2 rounded-md border">
-                                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
-                                <span className="font-mono text-xs">{comp.tag}</span>
-                                <span className="text-muted-foreground truncate text-xs">{comp.name}</span>
-                            </div>
-                        ))}
+                <div className="dotted-bg-green">
+                    <div className='space-y-4'>
+                        <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                            <img src={currentHighlightedImageUrl} alt="Highlighted P&ID diagram" className="w-full h-full object-contain" />
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                            {currentAnalysis.components.map((comp, index) => (
+                                <div key={comp.tag} className="flex items-center gap-2 text-sm p-2 rounded-md border bg-background/50">
+                                    <div className="w-4 h-4 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
+                                    <span className="font-mono text-xs">{comp.tag}</span>
+                                    <span className="text-muted-foreground truncate text-xs">{comp.name}</span>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </TabsContent>
             <TabsContent value="edit" className="pt-6">
-                <DiagramEditor
-                    originalDiagramDataUri={currentImageUrl}
-                    onEditSuccess={handleEditSuccess}
-                />
+                <div className="dotted-bg-green">
+                    <DiagramEditor
+                        originalDiagramDataUri={currentImageUrl}
+                        onEditSuccess={handleEditSuccess}
+                    />
+                </div>
             </TabsContent>
             <TabsContent value="chatbot" className="pt-6">
-                <Chatbot dexpiData={currentAnalysis.dexpiData} />
+                <div className="dotted-bg-green">
+                    <Chatbot dexpiData={currentAnalysis.dexpiData} />
+                </div>
             </TabsContent>
             <TabsContent value="components" className="pt-6">
-                <>
-                <div className="flex justify-end mb-2">
-                    <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
-                    <FileDown className="mr-2" />
-                    Download CSV
-                    </Button>
-                </div>
-                <Table>
-                    <TableHeader>
-                    <TableRow>
-                        <TableHead>Tag</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Description</TableHead>
-                    </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {currentAnalysis.components.map((comp, index) => (
-                        <TableRow key={index}>
-                        <TableCell className="font-mono">{comp.tag}</TableCell>
-                        <TableCell className="font-semibold">{comp.name}</TableCell>
-                        <TableCell>{comp.description}</TableCell>
+                <div className="dotted-bg-green">
+                    <div className="flex justify-end mb-2">
+                        <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
+                        <FileDown className="mr-2" />
+                        Download CSV
+                        </Button>
+                    </div>
+                    <Table>
+                        <TableHeader>
+                        <TableRow>
+                            <TableHead>Tag</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Description</TableHead>
                         </TableRow>
-                    ))}
-                    </TableBody>
-                </Table>
-                </>
+                        </TableHeader>
+                        <TableBody>
+                        {currentAnalysis.components.map((comp, index) => (
+                            <TableRow key={index}>
+                            <TableCell className="font-mono">{comp.tag}</TableCell>
+                            <TableCell className="font-semibold">{comp.name}</TableCell>
+                            <TableCell>{comp.description}</TableCell>
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                </div>
             </TabsContent>
             <TabsContent value="connections" className="pt-6">
-                <Table>
-                    <TableHeader>
-                    <TableRow>
-                        <TableHead>From (Source)</TableHead>
-                        <TableHead>To (Target)</TableHead>
-                        <TableHead>Description</TableHead>
-                    </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {currentAnalysis.connections.map((conn, index) => (
-                        <TableRow key={index}>
-                        <TableCell className="font-mono">{conn.sourceTag}</TableCell>
-                        <TableCell className="font-mono">{conn.targetTag}</TableCell>
-                        <TableCell>{conn.description}</TableCell>
+                <div className="dotted-bg-green">
+                    <Table>
+                        <TableHeader>
+                        <TableRow>
+                            <TableHead>From (Source)</TableHead>
+                            <TableHead>To (Target)</TableHead>
+                            <TableHead>Description</TableHead>
                         </TableRow>
-                    ))}
-                    </TableBody>
-                </Table>
+                        </TableHeader>
+                        <TableBody>
+                        {currentAnalysis.connections.map((conn, index) => (
+                            <TableRow key={index}>
+                            <TableCell className="font-mono">{conn.sourceTag}</TableCell>
+                            <TableCell className="font-mono">{conn.targetTag}</TableCell>
+                            <TableCell>{conn.description}</TableCell>
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                </div>
             </TabsContent>
             <TabsContent value="dexpi-xml" className="pt-6">
-                <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
-                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
-                </ScrollArea>
+                <div className="dotted-bg-green">
+                    <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
+                        <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiData}</pre>
+                    </ScrollArea>
+                </div>
             </TabsContent>
             <TabsContent value="dexpi-json" className="pt-6">
-                <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
-                    <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiJsonData}</pre>
-                </ScrollArea>
+                <div className="dotted-bg-green">
+                    <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
+                        <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiJsonData}</pre>
+                    </ScrollArea>
+                </div>
             </TabsContent>
              <TabsContent value="dxf" className="pt-6">
-                <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
-                    <p className="text-sm text-muted-foreground">DXF data can be downloaded from the "Download" menu. Displaying it here is not yet supported.</p>
-                </ScrollArea>
+                <div className="dotted-bg-green">
+                    <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
+                        <p className="text-sm text-muted-foreground">DXF data can be downloaded from the "Download" menu. Displaying it here is not yet supported.</p>
+                    </ScrollArea>
+                </div>
             </TabsContent>
         </Tabs>
       </CardContent>
@@ -571,5 +589,3 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
-
-    
