@@ -356,25 +356,10 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   <span className="ml-auto text-xs text-muted-foreground">RDF/XML Format</span>
                 </DropdownMenuItem>
                 
-                <DropdownMenuItem disabled>
-                  CAD Data Exchange (ISO 10303)
-                  <span className="ml-auto text-xs text-muted-foreground">STEP Format</span>
-                </DropdownMenuItem>
-                
                 <DropdownMenuItem onClick={() => handleConversion('dxf')} disabled={isConverting === 'dxf'}>
                    {isConverting === 'dxf' && <Loader2 className="mr-2 animate-spin" />}
                    CAD Drawing (DXF)
                   <span className="ml-auto text-xs text-muted-foreground">AutoCAD</span>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem disabled>
-                  CAD Drawing (DWG)
-                  <span className="ml-auto text-xs text-muted-foreground">AutoCAD</span>
-                </DropdownMenuItem>
-                
-                <DropdownMenuItem disabled>
-                  Geospatial Metadata (ISO 19115)
-                  <span className="ml-auto text-xs text-muted-foreground">XML/JSON Format</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuSeparator />

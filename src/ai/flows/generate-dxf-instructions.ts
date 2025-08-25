@@ -8,31 +8,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { Component } from './extract-pid-data';
-import { DxfInstructionsOutputSchema } from '@/lib/types';
-import type { DxfInstructionsOutput } from '@/lib/types';
-
-
-// Define the shape of the component data expected as input
-const DxfComponentSchema = z.object({
-    name: z.string(),
-    tag: z.string(),
-    description: z.string(),
-    bounds: z.object({
-        x: z.number(),
-        y: z.number(),
-        width: z.number(),
-        height: z.number(),
-    }),
-});
-
-// Define the input schema for the flow
-const DxfInstructionsInputSchema = z.object({
-  dexpiData: z.string().describe('The DEXPI XML data of the P&ID.'),
-  components: z.array(DxfComponentSchema).describe('The list of components with their bounding box coordinates.'),
-});
-export type DxfInstructionsInput = z.infer<typeof DxfInstructionsInputSchema>;
-
+import { DxfInstructionsOutput, DxfInstructionsOutputSchema, DxfInstructionsInput, DxfInstructionsInputSchema } from '@/lib/types';
 
 export async function generateDxfInstructions(input: DxfInstructionsInput): Promise<DxfInstructionsOutput> {
   return generateDxfInstructionsFlow(input);

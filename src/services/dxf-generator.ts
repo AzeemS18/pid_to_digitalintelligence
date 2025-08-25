@@ -10,10 +10,6 @@ class DxfWriter {
     private layers: Map<string, { color: number }> = new Map();
 
     constructor() {
-        this.addLayer('EQUIPMENT', 1); // Red
-        this.addLayer('PIPELINES', 5); // Blue
-        this.addLayer('INSTRUMENTS', 3); // Green
-        this.addLayer('ANNOTATIONS', 7); // White/Black
         this.writeHeader();
     }
 
@@ -48,23 +44,31 @@ class DxfWriter {
         this.writePair(40, 0.0);
         this.writePair(0, 'ENDTAB');
 
-        // Layer Table
-        this.writePair(0, 'TABLE');
-        this.writePair(2, 'LAYER');
-        this.writePair(70, this.layers.size);
-        this.layers.forEach((props, name) => {
-            this.writePair(0, 'LAYER');
-            this.writePair(2, name); // Layer name
-            this.writePair(70, 0); // Flags
-            this.writePair(62, props.color); // Color number
-            this.writePair(6, 'CONTINUOUS'); // Linetype
-        });
-        this.writePair(0, 'ENDTAB');
-
+        // Layer Table - written dynamically after collecting all layers
         this.writePair(0, 'ENDSEC');
 
         this.writePair(0, 'SECTION');
         this.writePair(2, 'ENTITIES');
+    }
+    
+    private writeLayerTable() {
+        let tableContent = '';
+        tableContent += `${0}\nTABLE\n`;
+        tableContent += `${2}\nLAYER\n`;
+        tableContent += `${70}\n${this.layers.size}\n`;
+        this.layers.forEach((props, name) => {
+            tableContent += `${0}\nLAYER\n`;
+            tableContent += `${2}\n${name}\n`; // Layer name
+            tableContent += `${70}\n0\n`; // Flags
+            tableContent += `${62}\n${props.color}\n`; // Color number
+            tableContent += `${6}\nCONTINUOUS\n`; // Linetype
+        });
+        tableContent += `${0}\nENDTAB\n`;
+        
+        // Insert the layer table into the main content
+        const tablesEndSec = '0\nENDSEC\n';
+        const tablesSectionIndex = this.content.indexOf(tablesEndSec);
+        this.content = this.content.slice(0, tablesSectionIndex) + tableContent + this.content.slice(tablesSectionIndex);
     }
     
     private writeEntityHeader(type: string, layer: string) {
@@ -101,6 +105,8 @@ class DxfWriter {
 
     finalize(): string {
         this.writePair(0, 'ENDSEC');
+        // Write the layer table before the final EOF
+        this.writeLayerTable();
         this.writePair(0, 'EOF');
         return this.content;
     }
@@ -109,6 +115,12 @@ class DxfWriter {
 
 export function createDxfFile(data: DxfInstructionsOutput): string {
     const writer = new DxfWriter();
+
+    // Define layers based on the instructions
+    writer.addLayer('EQUIPMENT', 1); // Red
+    writer.addLayer('PIPELINES', 5); // Blue
+    writer.addLayer('INSTRUMENTS', 3); // Green
+    writer.addLayer('ANNOTATIONS', 7); // White/Black
 
     data.instructions.forEach(instr => {
         switch (instr.type) {
