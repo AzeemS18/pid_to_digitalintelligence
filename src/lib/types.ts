@@ -41,3 +41,25 @@ export const ConvertDexpiOutputSchema = z.object({
   convertedData: z.string().describe('The data in the new format.'),
 });
 export type ConvertDexpiOutput = z.infer<typeof ConvertDexpiOutputSchema>;
+
+
+// Types for generate-dxf-instructions flow
+const DrawingInstructionSchema = z.object({
+    type: z.enum(['CIRCLE', 'LINE', 'TEXT']).describe('The type of shape to draw.'),
+    layer: z.enum(['EQUIPMENT', 'PIPELINES', 'INSTRUMENTS', 'ANNOTATIONS']).describe('The layer to draw the entity on.'),
+    // For CIRCLE
+    center: z.object({ x: z.number(), y: z.number() }).optional().describe('The center point of the circle.'),
+    radius: z.number().optional().describe('The radius of the circle.'),
+    // For LINE
+    start: z.object({ x: z.number(), y: z.number() }).optional().describe('The start point of the line.'),
+    end: z.object({ x: z.number(), y: z.number() }).optional().describe('The end point of the line.'),
+    // For TEXT
+    insertionPoint: z.object({ x: z.number(), y: z.number() }).optional().describe('The insertion point for the text.'),
+    text: z.string().optional().describe('The text content.'),
+    height: z.number().optional().describe('The height of the text.'),
+});
+
+export const DxfInstructionsOutputSchema = z.object({
+    instructions: z.array(DrawingInstructionSchema).describe('A list of drawing instructions.'),
+});
+export type DxfInstructionsOutput = z.infer<typeof DxfInstructionsOutputSchema>;

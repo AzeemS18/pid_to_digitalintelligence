@@ -2,7 +2,7 @@
  * @fileOverview A service to generate a DXF file from drawing instructions.
  */
 
-import type { DxfInstructionsOutput } from "@/ai/flows/generate-dxf-instructions";
+import type { DxfInstructionsOutput } from "@/lib/types";
 
 // A simple DXF writer.
 class DxfWriter {

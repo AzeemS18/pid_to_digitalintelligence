@@ -9,6 +9,9 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import type { Component } from './extract-pid-data';
+import { DxfInstructionsOutputSchema } from '@/lib/types';
+import type { DxfInstructionsOutput } from '@/lib/types';
+
 
 // Define the shape of the component data expected as input
 const DxfComponentSchema = z.object({
@@ -29,28 +32,6 @@ const DxfInstructionsInputSchema = z.object({
   components: z.array(DxfComponentSchema).describe('The list of components with their bounding box coordinates.'),
 });
 export type DxfInstructionsInput = z.infer<typeof DxfInstructionsInputSchema>;
-
-
-// Define the output schema for the drawing instructions
-const DrawingInstructionSchema = z.object({
-    type: z.enum(['CIRCLE', 'LINE', 'TEXT']).describe('The type of shape to draw.'),
-    layer: z.enum(['EQUIPMENT', 'PIPELINES', 'INSTRUMENTS', 'ANNOTATIONS']).describe('The layer to draw the entity on.'),
-    // For CIRCLE
-    center: z.object({ x: z.number(), y: z.number() }).optional().describe('The center point of the circle.'),
-    radius: z.number().optional().describe('The radius of the circle.'),
-    // For LINE
-    start: z.object({ x: z.number(), y: z.number() }).optional().describe('The start point of the line.'),
-    end: z.object({ x: z.number(), y: z.number() }).optional().describe('The end point of the line.'),
-    // For TEXT
-    insertionPoint: z.object({ x: z.number(), y: z.number() }).optional().describe('The insertion point for the text.'),
-    text: z.string().optional().describe('The text content.'),
-    height: z.number().optional().describe('The height of the text.'),
-});
-
-export const DxfInstructionsOutputSchema = z.object({
-    instructions: z.array(DrawingInstructionSchema).describe('A list of drawing instructions.'),
-});
-export type DxfInstructionsOutput = z.infer<typeof DxfInstructionsOutputSchema>;
 
 
 export async function generateDxfInstructions(input: DxfInstructionsInput): Promise<DxfInstructionsOutput> {
