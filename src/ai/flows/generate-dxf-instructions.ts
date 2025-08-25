@@ -103,7 +103,7 @@ Now, generate the list of drawing instructions based on the data and rules provi
 const generateDxfInstructionsFlow = ai.defineFlow(
   {
     name: 'generateDxfInstructionsFlow',
-    inputSchema: DxfinstructionsInputSchema,
+    inputSchema: DxfInstructionsInputSchema,
     outputSchema: DxfInstructionsOutputSchema,
   },
   async (input) => {
