@@ -67,7 +67,7 @@ const generateDxfInstructionsFlow = ai.defineFlow(
     // We need to provide a custom stringifier for the prompt to work
     const {output} = await prompt(input, {
         customData: {
-            "JSONstringify": (obj: any) => JSON.stringify(obj, null, 2)
+            JSONstringify: (obj: any) => JSON.stringify(obj, null, 2)
         }
     });
     return output!;
