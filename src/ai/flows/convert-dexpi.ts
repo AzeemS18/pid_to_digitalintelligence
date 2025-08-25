@@ -7,6 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
 import {
     ConvertDexpiInputSchema,
     ConvertDexpiOutputSchema,
@@ -27,30 +28,24 @@ const convertDexpiFlow = ai.defineFlow(
   },
   async ({ dexpiData, outputFormat, components }) => {
     
-    const conversionPrompt = ai.definePrompt({
-        name: 'dexpiConversionPrompt',
-        input: { schema: ConvertDexpiInputSchema },
-        output: { schema: ConvertDexpiOutputSchema },
-        config: {
-            temperature: 0,
-        },
-        prompt: `You are a data conversion expert specializing in process and CAD engineering formats.
+    // Manually construct the prompt string to avoid Handlebars issues.
+    const promptText = `You are a data conversion expert specializing in process and CAD engineering formats.
 Your task is to convert the provided P&ID data into the specified output format.
 Ensure the output is well-formed and accurately represents the component data from the input.
 
 **DEXPI Input (for connection and hierarchy info):**
 \`\`\`xml
-{{{dexpiData}}}
+${dexpiData}
 \`\`\`
 
-{{#if components}}
+${components && components.length > 0 ? `
 **Component List with Coordinates (for positioning):**
 \`\`\`json
-{{{JSONstringify components}}}
+${JSON.stringify(components, null, 2)}
 \`\`\`
-{{/if}}
+` : ''}
 
-**Output Format:** {{{outputFormat}}}
+**Output Format:** ${outputFormat}
 
 **Conversion Instructions:**
 
@@ -69,11 +64,20 @@ Ensure the output is well-formed and accurately represents the component data fr
     *   The ENTITIES section is where you will define the shapes and text.
     *   Assume a 2D drawing plane. The Y-axis in DXF is typically inverted compared to image coordinates, so use a negative value for the Y coordinate (e.g., use -Center_Y).
 
-Now, generate the converted data.
-`,
+Now, generate the converted data.`;
+
+    const {output} = await ai.generate({
+        prompt: promptText,
+        output: {
+            schema: z.object({
+                convertedData: z.string().describe('The data in the new format.'),
+            }),
+        },
+        config: {
+            temperature: 0,
+        },
     });
 
-    const {output} = await conversionPrompt({ dexpiData, outputFormat, components });
     if (!output?.convertedData) {
       throw new Error('The AI failed to return the converted data.');
     }
@@ -81,10 +85,5 @@ Now, generate the converted data.
     return {
         convertedData: output.convertedData,
     };
-  },
-  {
-    customData: {
-      JSONstringify: (obj: any) => JSON.stringify(obj, null, 2),
-    },
   }
 );
