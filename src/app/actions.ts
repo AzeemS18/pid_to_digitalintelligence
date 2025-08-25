@@ -53,7 +53,11 @@ export async function handleExtractData(
   const file = formData.get('file') as File;
 
   if (!file || file.size === 0) {
-    return { error: 'Please select a file to analyze.' };
+    // This isn't an error, it's for clearing the state.
+    if (prevState.data) {
+        return { data: undefined, error: undefined, timestamp: Date.now() };
+    }
+    return {};
   }
   
   // Loosened file type validation
@@ -211,14 +215,24 @@ export async function handleSimulate(prevState: SimulateState, formData: FormDat
 export async function handleConvert(prevState: ConvertState, formData: FormData): Promise<ConvertState> {
     const dexpiData = formData.get('dexpiData') as string;
     const outputFormat = formData.get('outputFormat') as SupportedFormats;
-    const components = JSON.parse(formData.get('components') as string || 'null') as Component[] | null;
+    const componentsStr = formData.get('components') as string | null;
 
     if (!dexpiData || !outputFormat) {
       return { error: 'DEXPI data or output format is missing.' };
     }
+
+    let components: Component[] | undefined;
+    if (componentsStr) {
+      try {
+        components = JSON.parse(componentsStr);
+      } catch (e) {
+        console.error("Failed to parse components JSON:", e);
+        return { error: "Invalid component data format." };
+      }
+    }
   
     try {
-      const result = await convertDexpi({ dexpiData, outputFormat, components: components ?? undefined });
+      const result = await convertDexpi({ dexpiData, outputFormat, components });
       return { data: result };
     } catch (e) {
       console.error(e);
