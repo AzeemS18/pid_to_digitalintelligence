@@ -1,3 +1,4 @@
+
 'use server';
 
 import { ExtractPidDataOutput, extractPidData } from '@/ai/flows/extract-pid-data';
@@ -9,8 +10,7 @@ import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
 import { convertDexpi } from '@/ai/flows/convert-dexpi';
 import type { ConvertDexpiOutput, SupportedFormats } from '@/lib/types';
 import type { Component } from '@/ai/flows/extract-pid-data';
-import { generateDxfInstructions } from '@/ai/flows/generate-dxf-instructions';
-import { createDxfFile } from '@/services/dxf-generator';
+import { createDxfFile, generateDxfInstructions } from '@/services/dxf-generator';
 
 
 interface ExtractFormState {
@@ -238,7 +238,8 @@ export async function handleConvert(prevState: ConvertState, formData: FormData)
         if (!components) {
           return { error: 'Component coordinate data is required for DXF conversion.' };
         }
-        const instructions = await generateDxfInstructions({ dexpiData, components });
+        // Use the new deterministic DXF instruction generator
+        const instructions = generateDxfInstructions({ dexpiData, components });
         const dxfContent = createDxfFile(instructions);
         return { data: { convertedData: dxfContent } };
       } else {

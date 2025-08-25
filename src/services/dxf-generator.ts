@@ -2,7 +2,7 @@
  * @fileOverview A service to generate a DXF file from drawing instructions.
  */
 
-import type { DxfInstructionsOutput } from "@/lib/types";
+import type { DxfInstructionsOutput, DxfInstructionsInput } from "@/lib/types";
 
 // A simple DXF writer.
 class DxfWriter {
@@ -55,7 +55,15 @@ class DxfWriter {
         let tableContent = '';
         tableContent += `${0}\nTABLE\n`;
         tableContent += `${2}\nLAYER\n`;
-        tableContent += `${70}\n${this.layers.size}\n`;
+        tableContent += `${70}\n${this.layers.size + 1}\n`; // +1 for default layer 0
+
+        // Default Layer 0
+        tableContent += `${0}\nLAYER\n`;
+        tableContent += `${2}\n0\n`;
+        tableContent += `${70}\n0\n`;
+        tableContent += `${62}\n7\n`;
+        tableContent += `${6}\nCONTINUOUS\n`;
+        
         this.layers.forEach((props, name) => {
             tableContent += `${0}\nLAYER\n`;
             tableContent += `${2}\n${name}\n`; // Layer name
@@ -65,7 +73,6 @@ class DxfWriter {
         });
         tableContent += `${0}\nENDTAB\n`;
         
-        // Insert the layer table into the main content
         const tablesEndSec = '0\nENDSEC\n';
         const tablesSectionIndex = this.content.indexOf(tablesEndSec);
         this.content = this.content.slice(0, tablesSectionIndex) + tableContent + this.content.slice(tablesSectionIndex);
@@ -105,11 +112,83 @@ class DxfWriter {
 
     finalize(): string {
         this.writePair(0, 'ENDSEC');
-        // Write the layer table before the final EOF
         this.writeLayerTable();
         this.writePair(0, 'EOF');
         return this.content;
     }
+}
+
+/**
+ * Deterministically generates drawing instructions from P&ID data.
+ * This replaces the unreliable AI-based instruction generation.
+ */
+export function generateDxfInstructions(input: DxfInstructionsInput): DxfInstructionsOutput {
+    const { components, dexpiData } = input;
+    const instructions: DxfInstructionsOutput['instructions'] = [];
+
+    const componentMap = new Map(components.map(c => [c.tag, c]));
+
+    // 1. Process components into shapes and text
+    for (const component of components) {
+        const { bounds, tag, name } = component;
+        const centerX = bounds.x + bounds.width / 2;
+        const centerY = -(bounds.y + bounds.height / 2); // Invert Y-axis
+        const radius = (bounds.width + bounds.height) / 4;
+
+        let layer: 'EQUIPMENT' | 'INSTRUMENTS' = 'EQUIPMENT';
+        if (name.toLowerCase().includes('transmitter') || name.toLowerCase().includes('sensor') || name.toLowerCase().includes('gauge')) {
+            layer = 'INSTRUMENTS';
+        }
+
+        // Add the main component shape
+        instructions.push({
+            type: 'CIRCLE',
+            layer: layer,
+            center: { x: centerX, y: centerY },
+            radius: Math.max(5, radius), // Ensure a minimum radius
+        });
+
+        // Add the component tag as text
+        instructions.push({
+            type: 'TEXT',
+            layer: 'ANNOTATIONS',
+            insertionPoint: { x: centerX, y: centerY - Math.max(5, radius) - 5 }, // Position below the circle
+            text: tag,
+            height: 5,
+        });
+    }
+
+    // 2. Process connections from DEXPI data
+    // This is a simplified parser. A more robust solution would use an XML parsing library.
+    const connectionRegex = /<Connection Source="([^\s"]+)" Target="([^\s"]+)"/g;
+    let match;
+    while ((match = connectionRegex.exec(dexpiData)) !== null) {
+        const sourceTag = match[1].split(':')[1];
+        const targetTag = match[2].split(':')[1];
+        
+        const sourceComponent = componentMap.get(sourceTag);
+        const targetComponent = componentMap.get(targetTag);
+
+        if (sourceComponent && targetComponent) {
+            const sourceCenter = {
+                x: sourceComponent.bounds.x + sourceComponent.bounds.width / 2,
+                y: -(sourceComponent.bounds.y + sourceComponent.bounds.height / 2),
+            };
+            const targetCenter = {
+                x: targetComponent.bounds.x + targetComponent.bounds.width / 2,
+                y: -(targetComponent.bounds.y + targetComponent.bounds.height / 2),
+            };
+
+            instructions.push({
+                type: 'LINE',
+                layer: 'PIPELINES',
+                start: sourceCenter,
+                end: targetCenter,
+            });
+        }
+    }
+
+    return { instructions };
 }
 
 

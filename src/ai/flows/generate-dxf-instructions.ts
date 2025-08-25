@@ -1,75 +1,10 @@
+
 'use server';
 
 /**
- * @fileOverview Flow to generate a list of drawing instructions for a DXF file.
- *
- * - generateDxfInstructions - A function that creates a list of drawing instructions.
+ * @fileOverview This file is no longer used. DXF instruction generation is now handled deterministically in `src/services/dxf-generator.ts`.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { DxfInstructionsOutput, DxfInstructionsOutputSchema, DxfInstructionsInput, DxfInstructionsInputSchema } from '@/lib/types';
+// This file is kept to prevent breaking imports in the dev server, but it is not used in the application logic anymore.
 
-export async function generateDxfInstructions(input: DxfInstructionsInput): Promise<DxfInstructionsOutput> {
-  return generateDxfInstructionsFlow(input);
-}
-
-
-const prompt = ai.definePrompt({
-    name: 'generateDxfInstructionsPrompt',
-    input: { schema: DxfInstructionsInputSchema },
-    output: { schema: DxfInstructionsOutputSchema },
-    config: {
-        temperature: 0.0,
-    },
-    prompt: `You are an expert P&ID to CAD conversion engine. Your task is to analyze P&ID data and produce a simple list of drawing instructions for a DXF file. Do not generate a DXF file itself. Only generate the JSON list of drawing instructions.
-
-**CRITICAL RULES:**
-1.  **Coordinate System Transformation**: You are given coordinates from an image where the origin (0,0) is the TOP-LEFT corner. CAD systems use a coordinate system where the origin is the BOTTOM-LEFT. You MUST transform the Y-coordinates for all instructions by making them negative. For example, a point at (x: 100, y: 150) in the image becomes (x: 100, y: -150) in your output.
-2.  **Layer Assignment**: You MUST assign every instruction to one of the following layers: 'EQUIPMENT', 'PIPELINES', 'INSTRUMENTS', 'ANNOTATIONS'.
-
-**Analysis Steps:**
-
-1.  **Map Components to Shapes**:
-    *   Iterate through each component in the \`components\` list.
-    *   Calculate its center point using the formula: \`centerX = x + width / 2\`, \`centerY = y + height / 2\`. Remember to negate the \`centerY\` for the output.
-    *   Represent major equipment like pumps, tanks, and vessels as a \`CIRCLE\`. The radius should be based on the component's bounding box size (e.g., \`radius = (width + height) / 4\`). Assign this to the 'EQUIPMENT' layer.
-    *   Represent instruments (like transmitters, sensors) also as a \`CIRCLE\`, but perhaps with a smaller, fixed radius (e.g., 5). Assign this to the 'INSTRUMENTS' layer.
-    *   For each component, create a \`TEXT\` instruction to draw its \`tag\`. Place the text slightly below the component's shape. Use a standard text height (e.g., 5). Assign this to the 'ANNOTATIONS' layer.
-
-2.  **Determine Connections**:
-    *   Use the \`dexpiData\` XML to understand the connections between components. The XML defines the relationships.
-    *   For each connection, find the center points of the source and target components from the \`components\` list.
-    *   Create a \`LINE\` instruction connecting these two (transformed) center points. Assign this to the 'PIPELINES' layer.
-
-**Input Data:**
-
-*   **Component List with Coordinates**:
-    \`\`\`json
-    {{{JSONstringify components}}}
-    \`\`\`
-*   **DEXPI Data for Connections**:
-    \`\`\`xml
-    {{{dexpiData}}}
-    \`\`\`
-
-Now, generate the list of drawing instructions based on the data and rules provided.`
-});
-
-
-const generateDxfInstructionsFlow = ai.defineFlow(
-  {
-    name: 'generateDxfInstructionsFlow',
-    inputSchema: DxfInstructionsInputSchema,
-    outputSchema: DxfInstructionsOutputSchema,
-  },
-  async (input) => {
-    // We need to provide a custom stringifier for the prompt to work
-    const {output} = await prompt(input, {
-        customData: {
-            JSONstringify: (obj: any) => JSON.stringify(obj, null, 2)
-        }
-    });
-    return output!;
-  }
-);
+export {};
