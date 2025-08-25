@@ -396,7 +396,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
         </div>
         
         <Tabs defaultValue="summary" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-10">
+            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-9">
                 <TabsTrigger value="summary">Summary</TabsTrigger>
                 <TabsTrigger value="issues">Issues</TabsTrigger>
                 <TabsTrigger value="analyzed-image">Analyzed Image</TabsTrigger>
@@ -406,7 +406,6 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 <TabsTrigger value="connections">Connections</TabsTrigger>
                 <TabsTrigger value="dexpi-xml">DEXPI (XML)</TabsTrigger>
                 <TabsTrigger value="dexpi-json">DEXPI (JSON)</TabsTrigger>
-                <TabsTrigger value="dxf">DXF</TabsTrigger>
             </TabsList>
 
             <TabsContent value="summary" className="pt-6">
@@ -542,13 +541,6 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 <div className="dotted-bg-green">
                     <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
                         <pre className="text-sm whitespace-pre-wrap font-mono">{currentAnalysis.dexpiJsonData}</pre>
-                    </ScrollArea>
-                </div>
-            </TabsContent>
-             <TabsContent value="dxf" className="pt-6">
-                <div className="dotted-bg-green">
-                    <ScrollArea className="h-[600px] w-full rounded-md border bg-muted/50 p-4">
-                        <p className="text-sm text-muted-foreground">DXF data can be downloaded from the "Download" menu. Displaying it here is not yet supported.</p>
                     </ScrollArea>
                 </div>
             </TabsContent>

@@ -9,3 +9,4 @@ import '@/ai/flows/edit-pid-diagram.ts';
 import '@/ai/flows/highlight-components.ts';
 import '@/ai/flows/simulate-pid.ts';
 import '@/ai/flows/convert-dexpi.ts';
+import '@/ai/flows/generate-dxf-instructions.ts';
