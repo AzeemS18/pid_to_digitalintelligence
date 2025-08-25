@@ -9,6 +9,19 @@ export interface PidComponent {
 
 export type AnalysisReport = ExtractPidDataOutput;
 
+// A simplified version of the component schema for conversion
+const ComponentSchema = z.object({
+    name: z.string(),
+    tag: z.string(),
+    description: z.string(),
+    bounds: z.object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number(),
+        height: z.number(),
+    }),
+});
+
 // Types for convert-dexpi flow
 export const SupportedFormatsSchema = z.enum(['rdf/xml', 'dxf']);
 export type SupportedFormats = z.infer<typeof SupportedFormatsSchema>;
@@ -20,6 +33,7 @@ export const ConvertDexpiInputSchema = z.object({
   outputFormat: SupportedFormatsSchema.describe(
     'The desired output format.'
   ),
+  components: z.array(ComponentSchema).optional().describe('Optional: A list of components with their bounding box coordinates from the original image.'),
 });
 export type ConvertDexpiInput = z.infer<typeof ConvertDexpiInputSchema>;
 

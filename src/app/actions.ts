@@ -8,6 +8,7 @@ import { highlightComponents } from '@/ai/flows/highlight-components';
 import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
 import { convertDexpi } from '@/ai/flows/convert-dexpi';
 import type { ConvertDexpiOutput, SupportedFormats } from '@/lib/types';
+import type { Component } from '@/ai/flows/extract-pid-data';
 
 
 interface ExtractFormState {
@@ -210,13 +211,14 @@ export async function handleSimulate(prevState: SimulateState, formData: FormDat
 export async function handleConvert(prevState: ConvertState, formData: FormData): Promise<ConvertState> {
     const dexpiData = formData.get('dexpiData') as string;
     const outputFormat = formData.get('outputFormat') as SupportedFormats;
+    const components = JSON.parse(formData.get('components') as string || 'null') as Component[] | null;
 
     if (!dexpiData || !outputFormat) {
       return { error: 'DEXPI data or output format is missing.' };
     }
   
     try {
-      const result = await convertDexpi({ dexpiData, outputFormat });
+      const result = await convertDexpi({ dexpiData, outputFormat, components: components ?? undefined });
       return { data: result };
     } catch (e) {
       console.error(e);

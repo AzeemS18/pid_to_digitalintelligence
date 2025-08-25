@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useRef, useState } from 'react';
@@ -279,6 +277,10 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     const formData = new FormData();
     formData.append('dexpiData', currentAnalysis.dexpiData);
     formData.append('outputFormat', format);
+    // Pass component data only for DXF conversion
+    if (format === 'dxf') {
+        formData.append('components', JSON.stringify(currentAnalysis.components));
+    }
 
     const result = await handleConvert(undefined as any, formData);
 
