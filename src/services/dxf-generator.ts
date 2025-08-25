@@ -7,13 +7,24 @@ import type { DxfInstructionsOutput } from "@/ai/flows/generate-dxf-instructions
 // A simple DXF writer.
 class DxfWriter {
     private content: string = '';
+    private layers: Map<string, { color: number }> = new Map();
 
     constructor() {
+        this.addLayer('EQUIPMENT', 1); // Red
+        this.addLayer('PIPELINES', 5); // Blue
+        this.addLayer('INSTRUMENTS', 3); // Green
+        this.addLayer('ANNOTATIONS', 7); // White/Black
         this.writeHeader();
     }
 
     private writePair(code: number, value: string | number) {
         this.content += `${code}\n${value}\n`;
+    }
+
+    addLayer(name: string, color: number) {
+        if (!this.layers.has(name)) {
+            this.layers.set(name, { color });
+        }
     }
 
     private writeHeader() {
@@ -36,22 +47,41 @@ class DxfWriter {
         this.writePair(73, 0);
         this.writePair(40, 0.0);
         this.writePair(0, 'ENDTAB');
+
+        // Layer Table
+        this.writePair(0, 'TABLE');
+        this.writePair(2, 'LAYER');
+        this.writePair(70, this.layers.size);
+        this.layers.forEach((props, name) => {
+            this.writePair(0, 'LAYER');
+            this.writePair(2, name); // Layer name
+            this.writePair(70, 0); // Flags
+            this.writePair(62, props.color); // Color number
+            this.writePair(6, 'CONTINUOUS'); // Linetype
+        });
+        this.writePair(0, 'ENDTAB');
+
         this.writePair(0, 'ENDSEC');
 
         this.writePair(0, 'SECTION');
         this.writePair(2, 'ENTITIES');
     }
+    
+    private writeEntityHeader(type: string, layer: string) {
+        this.writePair(0, type);
+        this.writePair(8, layer); // Layer name
+    }
 
-    addCircle(center: { x: number; y: number }, radius: number) {
-        this.writePair(0, 'CIRCLE');
+    addCircle(center: { x: number; y: number }, radius: number, layer: string) {
+        this.writeEntityHeader('CIRCLE', layer);
         this.writePair(10, center.x); // Center X
         this.writePair(20, center.y); // Center Y
         this.writePair(30, 0);       // Center Z
         this.writePair(40, radius);  // Radius
     }
 
-    addLine(start: { x: number; y: number }, end: { x: number; y: number }) {
-        this.writePair(0, 'LINE');
+    addLine(start: { x: number; y: number }, end: { x: number; y: number }, layer: string) {
+        this.writeEntityHeader('LINE', layer);
         this.writePair(10, start.x); // Start X
         this.writePair(20, start.y); // Start Y
         this.writePair(30, 0);       // Start Z
@@ -60,8 +90,8 @@ class DxfWriter {
         this.writePair(31, 0);       // End Z
     }
 
-    addText(point: { x: number; y: number }, text: string, height: number) {
-        this.writePair(0, 'TEXT');
+    addText(point: { x: number; y: number }, text: string, height: number, layer: string) {
+        this.writeEntityHeader('TEXT', layer);
         this.writePair(10, point.x);   // Insertion X
         this.writePair(20, point.y);   // Insertion Y
         this.writePair(30, 0);         // Insertion Z
@@ -84,17 +114,17 @@ export function createDxfFile(data: DxfInstructionsOutput): string {
         switch (instr.type) {
             case 'CIRCLE':
                 if (instr.center && instr.radius) {
-                    writer.addCircle(instr.center, instr.radius);
+                    writer.addCircle(instr.center, instr.radius, instr.layer);
                 }
                 break;
             case 'LINE':
                 if (instr.start && instr.end) {
-                    writer.addLine(instr.start, instr.end);
+                    writer.addLine(instr.start, instr.end, instr.layer);
                 }
                 break;
             case 'TEXT':
                 if (instr.insertionPoint && instr.text && instr.height) {
-                    writer.addText(instr.insertionPoint, instr.text, instr.height);
+                    writer.addText(instr.insertionPoint, instr.text, instr.height, instr.layer);
                 }
                 break;
         }
