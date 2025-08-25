@@ -32,6 +32,7 @@ class DxfWriter {
 
         this.writePair(0, 'SECTION');
         this.writePair(2, 'TABLES');
+        
         this.writePair(0, 'TABLE');
         this.writePair(2, 'LTYPE');
         this.writePair(70, 1);
