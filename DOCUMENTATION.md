@@ -41,7 +41,7 @@ The application is built with a modern, robust technology stack:
 -   **Framework**: [Next.js](https://nextjs.org/) (with App Router)
 -   **Language**: [TypeScript](https://www.typescriptlang.org/)
 -   **AI/Generative Toolkit**: [Firebase Genkit](https://firebase.google.com/docs/genkit)
--   **Generative AI Model**: [Google Gemini](https://deepmind.google/technologies/gemini/) (used for analysis, generation, and chat)
+-   **Generative AI Model**: [Google Gemini](https://deepmind.google.com/technologies/gemini/) (used for analysis, generation, and chat)
 -   **UI Components**: [ShadCN UI](https://ui.shadcn.com/)
 -   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 -   **Animations**: [Framer Motion](https://www.framer.com/motion/)
