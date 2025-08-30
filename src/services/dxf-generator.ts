@@ -131,15 +131,8 @@ class DxfWriter {
 
         this.writePair(0, 'TABLE');
         this.writePair(2, 'LAYER');
-        this.writePair(70, this.layers.size + 1); // +1 for the default '0' layer
+        this.writePair(70, this.layers.size);
 
-        // Default '0' layer
-        this.writePair(0, 'LAYER');
-        this.writePair(2, '0');
-        this.writePair(70, 0);
-        this.writePair(62, 7); // Color white
-
-        // Custom layers
         this.layers.forEach((layerName, index) => {
             this.writePair(0, 'LAYER');
             this.writePair(2, layerName);
