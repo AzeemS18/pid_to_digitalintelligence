@@ -277,15 +277,11 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     const formData = new FormData();
     formData.append('dexpiData', currentAnalysis.dexpiData);
     formData.append('outputFormat', format);
-    // Pass component data only for DXF conversion
-    if (format === 'dxf') {
-        formData.append('components', JSON.stringify(currentAnalysis.components));
-    }
-
+    
     const result = await handleConvert(undefined as any, formData);
 
     if (result.data) {
-        const extension = format === 'dxf' ? 'dxf' : format.split('/')[1] || format;
+        const extension = format.split('/')[1] || format;
         handleDownload(result.data.convertedData, `application/${extension}`, `converted_data_${currentFileName}.${extension}`);
     } else {
         toast({
@@ -354,12 +350,6 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                   {isConverting === 'rdf/xml' && <Loader2 className="mr-2 animate-spin" />}
                   Process Data Integration (ISO 15926)
                   <span className="ml-auto text-xs text-muted-foreground">RDF/XML Format</span>
-                </DropdownMenuItem>
-                
-                <DropdownMenuItem onClick={() => handleConversion('dxf')} disabled={isConverting === 'dxf'}>
-                   {isConverting === 'dxf' && <Loader2 className="mr-2 animate-spin" />}
-                   CAD Drawing (DXF)
-                  <span className="ml-auto text-xs text-muted-foreground">AutoCAD</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuSeparator />
