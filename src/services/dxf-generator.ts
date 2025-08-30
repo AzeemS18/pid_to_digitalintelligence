@@ -33,9 +33,9 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
         const { x, y, width, height } = component.bounds;
         const centerX = x + width / 2;
         const centerY = -(y + height / 2); // Invert Y for CAD coordinate system
-        const radius = Math.max(width, height) / 2;
+        const radius = Math.max(width, height) / 4; // Using a smaller radius for clarity
 
-        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius });
+        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius: Math.max(5, radius) }); // Ensure a minimum radius
         instructions.push({ type: 'TEXT', point: { x: centerX, y: centerY }, text: component.tag });
     }
 
@@ -47,21 +47,24 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
         if (sourceComp && targetComp) {
             const sourceCenter = {
                 x: sourceComp.bounds.x + sourceComp.bounds.width / 2,
-                y: -(sourceComp.bounds.y + sourceComp.bounds.height / 2), // Invert Y
+                y: -(sourceComp.bounds.y + sourceComp.bounds.height / 2),
             };
             const targetCenter = {
                 x: targetComp.bounds.x + targetComp.bounds.width / 2,
-                y: -(targetComp.bounds.y + targetComp.bounds.height / 2), // Invert Y
+                y: -(targetComp.bounds.y + targetComp.bounds.height / 2),
             };
             instructions.push({ type: 'LINE', start: sourceCenter, end: targetCenter });
+        } else {
+            console.warn(`Could not find components for connection: From '${connection.sourceTag}' to '${connection.targetTag}'. Skipping line.`);
         }
     }
 
     return instructions;
 }
 
+
 /**
- * A simple class to write a basic DXF file string.
+ * A simple class to write a very basic DXF file string.
  */
 class DxfWriter {
   private content: string[] = [];
@@ -89,7 +92,7 @@ class DxfWriter {
     // Layer table
     this.write(0, 'TABLE');
     this.write(2, 'LAYER');
-    this.write(70, 1); // Number of layers
+    this.write(70, 1);
     // Layer 0 (default)
     this.write(0, 'LAYER');
     this.write(2, '0');
@@ -108,9 +111,9 @@ class DxfWriter {
   public addCircle(center: { x: number, y: number }, radius: number): void {
     this.write(0, 'CIRCLE');
     this.write(8, '0'); // Layer
-    this.write(10, center.x); // Center X
-    this.write(20, center.y); // Center Y
-    this.write(40, radius); // Radius
+    this.write(10, center.x);
+    this.write(20, center.y);
+    this.write(40, radius);
   }
 
   public addLine(start: { x: number, y: number }, end: { x: number, y: number }): void {
@@ -127,7 +130,7 @@ class DxfWriter {
     this.write(8, '0'); // Layer
     this.write(10, point.x);
     this.write(20, point.y);
-    this.write(40, 5); // Text height
+    this.write(40, 5); // Text height, fixed for simplicity
     this.write(1, text);
   }
 
