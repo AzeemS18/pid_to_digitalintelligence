@@ -91,14 +91,24 @@ const prompt = ai.definePrompt({
 
 Your task is to analyze the provided P&ID diagram, which could be an image, a PDF, or a CAD file representation. Generate a comprehensive report. All text, labels, and annotations on the diagram must be in English.
 
-1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
-2.  **Summarize Components & Bounding Boxes**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, a brief description, and their bounding box coordinates (x, y, width, height) in pixels. Populate the 'components' array with this data. The top-left corner of the image is (0,0).
-3.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow. Populate the 'connections' array. **CRITICAL RULE**: For every connection, the 'sourceTag' and 'targetTag' MUST EXACTLY MATCH one of the 'tag' values from the 'components' array.
-4.  **Extract Text Annotations**: Identify any standalone text labels or annotations on the diagram that are NOT part of a component tag. Text that is clearly a component tag (e.g., 'P-101', 'T-101', 'FT-203') should already be part of the component data and should NOT be duplicated as an annotation. Extract the text and its bounding box. Populate the 'annotations' array.
-5.  **Format as DEXPI XML**: Convert the extracted component and annotation data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed, valid, and **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiData' field.
-6.  **Format as DEXPI JSON**: Convert the exact same extracted component and annotation data into a JSON format that mirrors the DEXPI structure. Ensure this is a valid JSON string and is **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiJsonData' field.
-7.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-8.  **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards. If the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues. Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. For each issue or clarification, provide a severity level (Low, Medium, High, or Info) and a clear description. If no issues are found, return an empty array for the 'issues' field.
+**CRITICAL INSTRUCTIONS FOR ANALYSIS**
+
+1.  **Exhaustive Component Identification**: You MUST meticulously scan the entire diagram and identify EVERY component. Do not omit any items. This includes:
+    *   **Major Equipment**: Pumps, tanks, heat exchangers, vessels, columns, reactors, etc. (e.g., P-101, T-101).
+    *   **All Instruments**: Flow transmitters (FT), level transmitters (LT), pressure indicators (PI), temperature controllers (TC), etc.
+    *   **All Valves**: Gate valves, globe valves, ball valves, check valves, and all control valves (e.g., LV-101, FIC-201). Do not miss any valve, even small ones.
+    *   **Fittings & Lines**: Note any special fittings like reducers or flanges if they are explicitly labeled.
+
+2.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
+3.  **Summarize Components & Bounding Boxes**: Extract all identified components, their tags, a brief description, and their bounding box coordinates (x, y, width, height) in pixels. Populate the 'components' array with this data. The top-left corner of the image is (0,0).
+4.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow. Populate the 'connections' array.
+    *   **CRITICAL RULE**: For every connection, the 'sourceTag' and 'targetTag' MUST EXACTLY MATCH one of the 'tag' values from the 'components' array. If a connection seems to go to an untagged valve, you must assign a logical tag to that valve in the components list first.
+
+5.  **Extract Text Annotations**: Identify any standalone text labels or annotations on the diagram that are NOT part of a component tag. Text that is clearly a component tag (e.g., 'P-101', 'T-101', 'FT-203') should already be part of the component data and should NOT be duplicated as an annotation. For example, text like "To Storage Tank" or "High-Pressure Steam" are annotations.
+6.  **Format as DEXPI XML**: Convert the extracted component and annotation data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed, valid, and **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiData' field.
+7.  **Format as DEXPI JSON**: Convert the exact same extracted component and annotation data into a JSON format that mirrors the DEXPI structure. Ensure this is a valid JSON string and is **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiJsonData' field.
+8.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
+9.  **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards. If the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues. Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. For each issue or clarification, provide a severity level (Low, Medium, High, or Info) and a clear description. If no issues are found, return an empty array for the 'issues' field.
 
 Photo: {{media url=photoDataUri}}`,
 });
@@ -114,3 +124,5 @@ const extractPidDataFlow = ai.defineFlow(
     return output!;
   }
 );
+
+    
