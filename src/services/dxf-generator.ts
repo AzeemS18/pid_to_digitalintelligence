@@ -16,9 +16,9 @@ class DxfWriter {
         this.addLayer('INSTRUMENTS', 3); // Green
         this.addLayer('ANNOTATIONS', 7); // White/Black
     }
-
-    public addInstruction(instruction: DrawingInstruction) {
-        this.instructions.push(instruction);
+    
+    public addInstructions(instructions: DrawingInstruction[]) {
+        this.instructions = instructions;
     }
 
     private addLayer(name: string, color: number) {
@@ -38,8 +38,17 @@ class DxfWriter {
         this.writePair(content, 0, 'SECTION');
         this.writePair(content, 2, 'HEADER');
         this.writePair(content, 9, '$ACADVER');
-        this.writePair(content, 1, 'AC1014'); // AutoCAD R14 version
+        // Use AC1032 for AutoCAD 2018/2019/2020...2026
+        this.writePair(content, 1, 'AC1032'); 
+        this.writePair(content, 9, '$HANDSEED');
+        this.writePair(content, 5, 'FFFF');
         this.writePair(content, 0, 'ENDSEC');
+        
+        // === CLASSES SECTION (empty but required) ===
+        this.writePair(content, 0, 'SECTION');
+        this.writePair(content, 2, 'CLASSES');
+        this.writePair(content, 0, 'ENDSEC');
+
 
         // === TABLES SECTION ===
         this.writePair(content, 0, 'SECTION');
@@ -48,8 +57,15 @@ class DxfWriter {
         // LTYPE Table
         this.writePair(content, 0, 'TABLE');
         this.writePair(content, 2, 'LTYPE');
+        this.writePair(content, 5, '5');
+        this.writePair(content, 330, '0');
+        this.writePair(content, 100, 'AcDbSymbolTable');
         this.writePair(content, 70, 1);
         this.writePair(content, 0, 'LTYPE');
+        this.writePair(content, 5, '1F');
+        this.writePair(content, 330, '5');
+        this.writePair(content, 100, 'AcDbSymbolTableRecord');
+        this.writePair(content, 100, 'AcDbLinetypeTableRecord');
         this.writePair(content, 2, 'CONTINUOUS');
         this.writePair(content, 70, 64);
         this.writePair(content, 3, 'Solid line');
@@ -61,16 +77,28 @@ class DxfWriter {
         // LAYER Table
         this.writePair(content, 0, 'TABLE');
         this.writePair(content, 2, 'LAYER');
+        this.writePair(content, 5, '2');
+        this.writePair(content, 330, '0');
+        this.writePair(content, 100, 'AcDbSymbolTable');
         this.writePair(content, 70, this.layers.size + 1); // +1 for default layer 0
         // Default Layer 0 - CRITICAL for compatibility
         this.writePair(content, 0, 'LAYER');
+        this.writePair(content, 5, '10');
+        this.writePair(content, 330, '2');
+        this.writePair(content, 100, 'AcDbSymbolTableRecord');
+        this.writePair(content, 100, 'AcDbLayerTableRecord');
         this.writePair(content, 2, '0');
         this.writePair(content, 70, 0);
         this.writePair(content, 62, 7); // white
         this.writePair(content, 6, 'CONTINUOUS');
         // Custom Layers
+        let layerHandle = 20;
         this.layers.forEach((props, name) => {
             this.writePair(content, 0, 'LAYER');
+            this.writePair(content, 5, (layerHandle++).toString(16).toUpperCase());
+            this.writePair(content, 330, '2');
+            this.writePair(content, 100, 'AcDbSymbolTableRecord');
+            this.writePair(content, 100, 'AcDbLayerTableRecord');
             this.writePair(content, 2, name);
             this.writePair(content, 70, 0);
             this.writePair(content, 62, props.color);
@@ -80,13 +108,21 @@ class DxfWriter {
 
         this.writePair(content, 0, 'ENDSEC');
 
+        // === BLOCKS SECTION (empty but required) ===
+        this.writePair(content, 0, 'SECTION');
+        this.writePair(content, 2, 'BLOCKS');
+        this.writePair(content, 0, 'ENDSEC');
+
         // === ENTITIES SECTION ===
         this.writePair(content, 0, 'SECTION');
         this.writePair(content, 2, 'ENTITIES');
         
         this.instructions.forEach(instr => {
             this.writePair(content, 0, instr.type);
+            this.writePair(content, 100, 'AcDbEntity');
             this.writePair(content, 8, instr.layer); // Layer name
+            this.writePair(content, 100, `AcDb${instr.type.charAt(0) + instr.type.slice(1).toLowerCase()}`);
+
 
             switch (instr.type) {
                 case 'CIRCLE':
@@ -119,6 +155,11 @@ class DxfWriter {
             }
         });
 
+        this.writePair(content, 0, 'ENDSEC');
+
+        // === OBJECTS SECTION (empty but required) ===
+        this.writePair(content, 0, 'SECTION');
+        this.writePair(content, 2, 'OBJECTS');
         this.writePair(content, 0, 'ENDSEC');
         
         // === EOF ===
@@ -206,10 +247,6 @@ export function generateDxfInstructions(input: DxfInstructionsInput): DxfInstruc
 
 export function createDxfFile(data: DxfInstructionsOutput): string {
     const writer = new DxfWriter();
-
-    data.instructions.forEach(instr => {
-       writer.addInstruction(instr);
-    });
-
+    writer.addInstructions(data.instructions);
     return writer.generate();
 }
