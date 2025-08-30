@@ -10,7 +10,6 @@ import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
 import { convertDexpi } from '@/ai/flows/convert-dexpi';
 import type { ConvertDexpiOutput, SupportedFormats } from '@/lib/types';
 import type { Component } from '@/ai/flows/extract-pid-data';
-import { createDxfFile, generateDxfInstructions } from '@/services/dxf-generator';
 
 
 interface ExtractFormState {
@@ -234,18 +233,8 @@ export async function handleConvert(prevState: ConvertState, formData: FormData)
     }
   
     try {
-      if (outputFormat === 'dxf') {
-        if (!components) {
-          return { error: 'Component coordinate data is required for DXF conversion.' };
-        }
-        // Use the new deterministic DXF instruction generator
-        const instructions = generateDxfInstructions({ dexpiData, components });
-        const dxfContent = createDxfFile(instructions);
-        return { data: { convertedData: dxfContent } };
-      } else {
-        const result = await convertDexpi({ dexpiData, outputFormat, components });
-        return { data: result };
-      }
+      const result = await convertDexpi({ dexpiData, outputFormat, components });
+      return { data: result };
     } catch (e) {
       console.error(e);
       const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
