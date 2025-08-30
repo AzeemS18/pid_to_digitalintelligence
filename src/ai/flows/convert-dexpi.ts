@@ -28,8 +28,7 @@ const convertDexpiFlow = ai.defineFlow(
   },
   async ({ dexpiData, outputFormat, components }) => {
     
-    // Manually construct the prompt string to avoid Handlebars issues.
-    // NOTE: This flow no longer handles DXF, which is now done by generateDxfInstructions and DxfGeneratorService
+    // NOTE: This flow no longer handles DXF, which is now done by the DxfGeneratorService
     const promptText = `You are a data conversion expert specializing in process and CAD engineering formats.
 Your task is to convert the provided P&ID data into the specified output format.
 Ensure the output is well-formed and accurately represents the component data from the input.

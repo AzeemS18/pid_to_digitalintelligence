@@ -27,7 +27,7 @@ class DxfWriter {
         this.writePair(0, 'SECTION');
         this.writePair(2, 'HEADER');
         this.writePair(9, '$ACADVER');
-        this.writePair(1, 'AC1009');
+        this.writePair(1, 'AC1009'); // AutoCAD R14 version, good for compatibility
         this.writePair(0, 'ENDSEC');
 
         this.writePair(0, 'SECTION');
@@ -62,7 +62,7 @@ class DxfWriter {
         tableContent += `${0}\nLAYER\n`;
         tableContent += `${2}\n0\n`;
         tableContent += `${70}\n0\n`;
-        tableContent += `${62}\n7\n`;
+        tableContent += `${62}\n7\n`; // white
         tableContent += `${6}\nCONTINUOUS\n`;
         
         this.layers.forEach((props, name) => {
@@ -70,7 +70,7 @@ class DxfWriter {
             tableContent += `${2}\n${name}\n`; // Layer name
             tableContent += `${70}\n0\n`; // Flags
             tableContent += `${62}\n${props.color}\n`; // Color number
-            tableContent += `${6}\nCONTINUOUS\n`; // Linetype
+            tableContent += `${6}\nCONTINUOUS\n`; // Linetype name
         });
         tableContent += `${0}\nENDTAB\n`;
         
@@ -133,7 +133,7 @@ export function generateDxfInstructions(input: DxfInstructionsInput): DxfInstruc
     for (const component of components) {
         const { bounds, tag, name } = component;
         const centerX = bounds.x + bounds.width / 2;
-        const centerY = -(bounds.y + bounds.height / 2); // Invert Y-axis
+        const centerY = -(bounds.y + bounds.height / 2); // Invert Y-axis for CAD coordinate system
         const radius = (bounds.width + bounds.height) / 4;
 
         let layer: 'EQUIPMENT' | 'INSTRUMENTS' = 'EQUIPMENT';
@@ -164,6 +164,7 @@ export function generateDxfInstructions(input: DxfInstructionsInput): DxfInstruc
     const connectionRegex = /<Connection Source="([^\s"]+)" Target="([^\s"]+)"/g;
     let match;
     while ((match = connectionRegex.exec(dexpiData)) !== null) {
+        // Extract the tag from the full ID, e.g., "PID:P-101" -> "P-101"
         const sourceTag = match[1].split(':')[1];
         const targetTag = match[2].split(':')[1];
         
