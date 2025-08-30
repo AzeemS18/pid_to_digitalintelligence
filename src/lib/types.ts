@@ -95,6 +95,8 @@ const DrawingInstructionSchema = z.object({
     text: z.string().optional().describe('The text content.'),
     height: z.number().optional().describe('The height of the text.'),
 });
+export type DrawingInstruction = z.infer<typeof DrawingInstructionSchema>;
+
 
 export const DxfInstructionsOutputSchema = z.object({
     instructions: z.array(DrawingInstructionSchema).describe('A list of drawing instructions.'),
