@@ -16,14 +16,25 @@ const ComponentSchema = z.object({
     }).describe('The bounding box of the component in pixels.'),
 });
 
+const AnnotationSchema = z.object({
+    text: z.string().describe('The text content of the annotation.'),
+    bounds: z.object({
+        x: z.number().describe('The x-coordinate of the top-left corner of the bounding box.'),
+        y: z.number().describe('The y-coordinate of the top-left corner of the bounding box.'),
+        width: z.number().describe('The width of the bounding box.'),
+        height: z.number().describe('The height of the bounding box.'),
+    }).describe('The bounding box of the text annotation in pixels.'),
+});
+
 export const ExtractPidDataOutputSchema = z.object({
     summary: z.string().describe('A human-readable summary of the P&ID diagram.'),
     components: z.array(ComponentSchema).describe('A list of components identified in the diagram.'),
-    connections: z.array(z.object({
+    connections: z.array(z.o({
         sourceTag: z.string().describe('The tag of the source component for the connection.'),
         targetTag: z.string().describe('The tag of the target component for the connection.'),
         description: z.string().describe('A description of the connection or the substance flowing through it (e.g., "Process Water Feed").'),
     })).describe('A list of connections (pipes, wires) between components.'),
+    annotations: z.array(AnnotationSchema).describe('A list of standalone text annotations found on the diagram that are not part of a component tag.'),
     dexpiData: z
       .string()
       .describe(

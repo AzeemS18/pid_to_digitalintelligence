@@ -281,6 +281,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     if (format === 'dxf') {
         formData.append('components', JSON.stringify(currentAnalysis.components));
         formData.append('connections', JSON.stringify(currentAnalysis.connections));
+        formData.append('annotations', JSON.stringify(currentAnalysis.annotations));
     } else {
         formData.append('dexpiData', currentAnalysis.dexpiData);
     }

@@ -217,6 +217,7 @@ export async function handleSimulate(prevState: SimulateState, formData: FormDat
 export async function handleConvert(prevState: ConvertState, formData: FormData): Promise<ConvertState> {
     const componentsJson = formData.get('components') as string;
     const connectionsJson = formData.get('connections') as string;
+    const annotationsJson = formData.get('annotations') as string;
     const outputFormat = formData.get('outputFormat') as SupportedFormats;
     
     if (!outputFormat) {
@@ -225,12 +226,13 @@ export async function handleConvert(prevState: ConvertState, formData: FormData)
 
     try {
         if (outputFormat === 'dxf') {
-            if (!componentsJson || !connectionsJson) {
-                return { error: 'Component or connection data is missing for DXF conversion.' };
+            if (!componentsJson || !connectionsJson || !annotationsJson) {
+                return { error: 'Component, connection, or annotation data is missing for DXF conversion.' };
             }
             const components = JSON.parse(componentsJson);
             const connections = JSON.parse(connectionsJson);
-            const dxfContent = createDxfFile({ components, connections });
+            const annotations = JSON.parse(annotationsJson);
+            const dxfContent = createDxfFile({ components, connections, annotations });
             return { data: { convertedData: dxfContent } };
         }
 

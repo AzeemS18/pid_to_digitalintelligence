@@ -34,6 +34,17 @@ const ComponentSchema = z.object({
 });
 export type Component = z.infer<typeof ComponentSchema>;
 
+const AnnotationSchema = z.object({
+    text: z.string().describe('The text content of the annotation.'),
+    bounds: z.object({
+        x: z.number().describe('The x-coordinate of the top-left corner of the bounding box.'),
+        y: z.number().describe('The y-coordinate of the top-left corner of the bounding box.'),
+        width: z.number().describe('The width of the bounding box.'),
+        height: z.number().describe('The height of the bounding box.'),
+    }).describe('The bounding box of the text annotation in pixels.'),
+});
+export type Annotation = z.infer<typeof AnnotationSchema>;
+
 const ExtractPidDataOutputSchema = z.object({
     summary: z.string().describe('A human-readable summary of the P&ID diagram.'),
     components: z.array(ComponentSchema).describe('A list of components identified in the diagram.'),
@@ -42,6 +53,7 @@ const ExtractPidDataOutputSchema = z.object({
         targetTag: z.string().describe('The tag of the target component for the connection.'),
         description: z.string().describe('A description of the connection or the substance flowing through it (e.g., "Process Water Feed").'),
     })).describe('A list of connections (pipes, wires) between components.'),
+    annotations: z.array(AnnotationSchema).describe('A list of standalone text annotations found on the diagram that are not part of a component tag.'),
     dexpiData: z
       .string()
       .describe(
@@ -81,17 +93,12 @@ Your task is to analyze the provided P&ID diagram, which could be an image, a PD
 
 1.  **Assess Diagram Quality & Rating**: First, assess the overall quality, clarity, and completeness of the diagram. Based on this, assign a 'diagramRating' from 1 (poor) to 5 (excellent).
 2.  **Summarize Components & Bounding Boxes**: Extract all components (e.g., pumps, valves, tanks, sensors), their tags, a brief description, and their bounding box coordinates (x, y, width, height) in pixels. Populate the 'components' array with this data. The top-left corner of the image is (0,0).
-3.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow (e.g., "Process Water Feed", "Control Signal"). Populate the 'connections' array.
-4.  **Format as DEXPI XML**: Convert the extracted component data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed, valid, and **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiData' field.
-5.  **Format as DEXPI JSON**: Convert the exact same extracted component data into a JSON format that mirrors the DEXPI structure. Ensure this is a valid JSON string and is **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiJsonData' field.
-6.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
-7.  **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards (such as ISO 15519 or similar). **Crucially, if the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues.** Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. This includes, but is not limited to:
-    -   **Correct Flow Paths**: Ensure fluids and materials flow logically.
-    -   **Control Loop Integrity**: Verify that control loops are complete and logical (sensor -> controller -> actuator).
-    -   **Safety and Best Practices**: Identify missing safety components (like relief valves) or incorrect instrument placement.
-    -   **Standards Conformance**: Assess against common principles from regulatory codes (e.g., ISO, ISA).
-    -   **Ambiguity (Human-in-the-Loop)**: If a symbol is unclear, a line is hard to trace, or text is illegible, create an 'Info' severity issue describing the ambiguity and ask the user for clarification. For example: "The tag for the valve on the primary feed line is illegible. Please clarify." or "The destination of the pipe from the top of tank T-102 is unclear. Can you confirm where it leads?"
-    For each issue or clarification, provide a severity level (Low, Medium, High, or Info) and a clear description. If no issues are found, return an empty array for the 'issues' field.
+3.  **Identify Connections**: Trace the pipes and signal lines between components. For each connection, identify the source component tag, the target component tag, and a description of the flow. Populate the 'connections' array. **CRITICAL RULE**: For every connection, the 'sourceTag' and 'targetTag' MUST EXACTLY MATCH one of the 'tag' values from the 'components' array.
+4.  **Extract Text Annotations**: Identify any standalone text labels or annotations on the diagram that are NOT part of a component tag. Extract the text and its bounding box. Populate the 'annotations' array.
+5.  **Format as DEXPI XML**: Convert the extracted component and annotation data into the DEXPI (Data Exchange in the Process Industry) standard XML format. Ensure the XML is well-formed, valid, and **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiData' field.
+6.  **Format as DEXPI JSON**: Convert the exact same extracted component and annotation data into a JSON format that mirrors the DEXPI structure. Ensure this is a valid JSON string and is **pretty-printed with clear indentation and line breaks for readability**. This is the 'dexpiJsonData' field.
+7.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
+8.  **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards. If the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues. Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. For each issue or clarification, provide a severity level (Low, Medium, High, or Info) and a clear description. If no issues are found, return an empty array for the 'issues' field.
 
 Photo: {{media url=photoDataUri}}`,
 });

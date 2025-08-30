@@ -1,5 +1,6 @@
 
 import type { Component } from '@/ai/flows/extract-pid-data';
+import type { Annotation } from '@/ai/flows/extract-pid-data';
 
 // Basic type for a connection, mirroring what we have in the analysis output.
 interface Connection {
@@ -10,6 +11,7 @@ interface Connection {
 interface PidData {
   components: Component[];
   connections: Connection[];
+  annotations: Annotation[];
 }
 
 // A simplified set of drawing instructions for our basic DXF.
@@ -33,9 +35,9 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
         const { x, y, width, height } = component.bounds;
         const centerX = x + width / 2;
         const centerY = -(y + height / 2); // Invert Y for CAD coordinate system
-        const radius = Math.max(width, height) / 4; // Using a smaller radius for clarity
+        const radius = Math.max(width, height) / 4;
 
-        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius: Math.max(5, radius) }); // Ensure a minimum radius
+        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius: Math.max(5, radius) });
         instructions.push({ type: 'TEXT', point: { x: centerX, y: centerY }, text: component.tag });
     }
 
@@ -54,9 +56,15 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
                 y: -(targetComp.bounds.y + targetComp.bounds.height / 2),
             };
             instructions.push({ type: 'LINE', start: sourceCenter, end: targetCenter });
-        } else {
-            console.warn(`Could not find components for connection: From '${connection.sourceTag}' to '${connection.targetTag}'. Skipping line.`);
         }
+    }
+    
+    // Generate instructions for annotations (text)
+    for (const annotation of pidData.annotations) {
+        const { x, y, width, height } = annotation.bounds;
+        const centerX = x + width / 2;
+        const centerY = -(y + height / 2);
+        instructions.push({ type: 'TEXT', point: { x: centerX, y: centerY }, text: annotation.text });
     }
 
     return instructions;
