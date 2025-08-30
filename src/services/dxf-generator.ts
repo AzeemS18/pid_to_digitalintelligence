@@ -1,6 +1,5 @@
 
-import type { Component } from '@/ai/flows/extract-pid-data';
-import type { Annotation } from '@/ai/flows/extract-pid-data';
+import type { Component, Annotation } from '@/ai/flows/extract-pid-data';
 
 // Basic type for a connection, mirroring what we have in the analysis output.
 interface Connection {
@@ -18,7 +17,7 @@ interface PidData {
 type DxfInstruction =
   | { type: 'CIRCLE'; center: { x: number; y: number }; radius: number }
   | { type: 'LINE'; start: { x: number; y: number }; end: { x: number; y: number } }
-  | { type: 'TEXT'; point: { x: number; y: number }; text: string };
+  | { type: 'TEXT'; point: { x: number; y: number }; height: number, text: string };
 
 
 /**
@@ -35,10 +34,13 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
         const { x, y, width, height } = component.bounds;
         const centerX = x + width / 2;
         const centerY = -(y + height / 2); // Invert Y for CAD coordinate system
-        const radius = Math.max(width, height) / 4;
+        const radius = Math.max(width, height) / 4; // Simple radius calculation
 
+        // Symbol
         instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius: Math.max(5, radius) });
-        instructions.push({ type: 'TEXT', point: { x: centerX, y: centerY }, text: component.tag });
+        // Tag - place text below the symbol
+        const textY = centerY - radius - 5; // 5 units below the circle
+        instructions.push({ type: 'TEXT', point: { x: centerX, y: textY }, height: 5, text: component.tag });
     }
 
     // Generate instructions for connections (lines)
@@ -56,15 +58,17 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
                 y: -(targetComp.bounds.y + targetComp.bounds.height / 2),
             };
             instructions.push({ type: 'LINE', start: sourceCenter, end: targetCenter });
+        } else {
+             // This warning helps debug if the AI analysis fails to create a valid connection
+             console.warn(`Skipping connection with missing component: ${connection.sourceTag} -> ${connection.targetTag}`);
         }
     }
     
     // Generate instructions for annotations (text)
     for (const annotation of pidData.annotations) {
         const { x, y, width, height } = annotation.bounds;
-        const centerX = x + width / 2;
-        const centerY = -(y + height / 2);
-        instructions.push({ type: 'TEXT', point: { x: centerX, y: centerY }, text: annotation.text });
+        const point = { x: x, y: -(y + height) };
+        instructions.push({ type: 'TEXT', point: point, height: height, text: annotation.text });
     }
 
     return instructions;
@@ -133,12 +137,12 @@ class DxfWriter {
     this.write(21, end.y);
   }
 
-  public addText(point: { x: number, y: number }, text: string): void {
+  public addText(point: { x: number, y: number }, height: number, text: string): void {
     this.write(0, 'TEXT');
     this.write(8, '0'); // Layer
     this.write(10, point.x);
     this.write(20, point.y);
-    this.write(40, 5); // Text height, fixed for simplicity
+    this.write(40, Math.max(5, height)); // Text height, with a minimum size
     this.write(1, text);
   }
 
@@ -172,7 +176,7 @@ export function createDxfFile(pidData: PidData): string {
                 writer.addLine(instruction.start, instruction.end);
                 break;
             case 'TEXT':
-                writer.addText(instruction.point, instruction.text);
+                writer.addText(instruction.point, instruction.height, instruction.text);
                 break;
         }
     }
