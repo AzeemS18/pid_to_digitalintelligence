@@ -1,3 +1,4 @@
+
 import {z} from 'genkit';
 
 export type { Component } from "@/ai/flows/extract-pid-data";
@@ -47,7 +48,7 @@ export const ExtractPidDataOutputSchema = z.object({
 export type AnalysisReport = z.infer<typeof ExtractPidDataOutputSchema>;
 
 // Types for convert-dexpi flow
-export const SupportedFormatsSchema = z.enum(['rdf/xml']);
+export const SupportedFormatsSchema = z.enum(['rdf/xml', 'dxf']);
 export type SupportedFormats = z.infer<typeof SupportedFormatsSchema>;
 
 export const ConvertDexpiInputSchema = z.object({

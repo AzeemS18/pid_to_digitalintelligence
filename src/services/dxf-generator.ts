@@ -1,0 +1,172 @@
+
+import type { Component } from '@/ai/flows/extract-pid-data';
+
+// Basic type for a connection, mirroring what we have in the analysis output.
+interface Connection {
+  sourceTag: string;
+  targetTag: string;
+}
+
+interface PidData {
+  components: Component[];
+  connections: Connection[];
+}
+
+// A simplified set of drawing instructions for our basic DXF.
+type DxfInstruction =
+  | { type: 'CIRCLE'; center: { x: number; y: number }; radius: number }
+  | { type: 'LINE'; start: { x: number; y: number }; end: { x: number; y: number } }
+  | { type: 'TEXT'; point: { x: number; y: number }; text: string };
+
+
+/**
+ * Generates a series of simple drawing instructions from P&ID component and connection data.
+ * @param pidData - The components and connections to be drawn.
+ * @returns An array of DxfInstruction objects.
+ */
+function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
+    const instructions: DxfInstruction[] = [];
+    const componentMap = new Map(pidData.components.map(c => [c.tag, c]));
+
+    // Generate instructions for components (circles and text)
+    for (const component of pidData.components) {
+        const { x, y, width, height } = component.bounds;
+        const centerX = x + width / 2;
+        const centerY = -(y + height / 2); // Invert Y for CAD coordinate system
+        const radius = Math.max(width, height) / 2;
+
+        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius });
+        instructions.push({ type: 'TEXT', point: { x: centerX, y: centerY }, text: component.tag });
+    }
+
+    // Generate instructions for connections (lines)
+    for (const connection of pidData.connections) {
+        const sourceComp = componentMap.get(connection.sourceTag);
+        const targetComp = componentMap.get(connection.targetTag);
+
+        if (sourceComp && targetComp) {
+            const sourceCenter = {
+                x: sourceComp.bounds.x + sourceComp.bounds.width / 2,
+                y: -(sourceComp.bounds.y + sourceComp.bounds.height / 2), // Invert Y
+            };
+            const targetCenter = {
+                x: targetComp.bounds.x + targetComp.bounds.width / 2,
+                y: -(targetComp.bounds.y + targetComp.bounds.height / 2), // Invert Y
+            };
+            instructions.push({ type: 'LINE', start: sourceCenter, end: targetCenter });
+        }
+    }
+
+    return instructions;
+}
+
+/**
+ * A simple class to write a basic DXF file string.
+ */
+class DxfWriter {
+  private content: string[] = [];
+
+  constructor() {
+    this.writeHeader();
+    this.writeTables();
+  }
+
+  private write(groupCode: number, value: string | number): void {
+    this.content.push(`${groupCode}\n${value}\n`);
+  }
+
+  private writeHeader(): void {
+    this.write(0, 'SECTION');
+    this.write(2, 'HEADER');
+    this.write(9, '$ACADVER');
+    this.write(1, 'AC1009'); // AutoCAD R12
+    this.write(0, 'ENDSEC');
+  }
+
+  private writeTables(): void {
+    this.write(0, 'SECTION');
+    this.write(2, 'TABLES');
+    // Layer table
+    this.write(0, 'TABLE');
+    this.write(2, 'LAYER');
+    this.write(70, 1); // Number of layers
+    // Layer 0 (default)
+    this.write(0, 'LAYER');
+    this.write(2, '0');
+    this.write(70, 0); // Flags
+    this.write(62, 7); // Color (7 = white/black)
+    this.write(6, 'CONTINUOUS');
+    this.write(0, 'ENDTAB');
+    this.write(0, 'ENDSEC');
+  }
+
+  public startEntities(): void {
+    this.write(0, 'SECTION');
+    this.write(2, 'ENTITIES');
+  }
+
+  public addCircle(center: { x: number, y: number }, radius: number): void {
+    this.write(0, 'CIRCLE');
+    this.write(8, '0'); // Layer
+    this.write(10, center.x); // Center X
+    this.write(20, center.y); // Center Y
+    this.write(40, radius); // Radius
+  }
+
+  public addLine(start: { x: number, y: number }, end: { x: number, y: number }): void {
+    this.write(0, 'LINE');
+    this.write(8, '0'); // Layer
+    this.write(10, start.x);
+    this.write(20, start.y);
+    this.write(11, end.x);
+    this.write(21, end.y);
+  }
+
+  public addText(point: { x: number, y: number }, text: string): void {
+    this.write(0, 'TEXT');
+    this.write(8, '0'); // Layer
+    this.write(10, point.x);
+    this.write(20, point.y);
+    this.write(40, 5); // Text height
+    this.write(1, text);
+  }
+
+  public endEntities(): void {
+    this.write(0, 'ENDSEC');
+  }
+  
+  public finish(): string {
+    this.write(0, 'EOF');
+    return this.content.join('');
+  }
+}
+
+/**
+ * Creates a basic DXF file content from P&ID data.
+ * @param pidData The components and connections data.
+ * @returns A string containing the full DXF file content.
+ */
+export function createDxfFile(pidData: PidData): string {
+    const instructions = generateDxfInstructions(pidData);
+    const writer = new DxfWriter();
+
+    writer.startEntities();
+
+    for (const instruction of instructions) {
+        switch (instruction.type) {
+            case 'CIRCLE':
+                writer.addCircle(instruction.center, instruction.radius);
+                break;
+            case 'LINE':
+                writer.addLine(instruction.start, instruction.end);
+                break;
+            case 'TEXT':
+                writer.addText(instruction.point, instruction.text);
+                break;
+        }
+    }
+
+    writer.endEntities();
+
+    return writer.finish();
+}

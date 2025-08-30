@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useState } from 'react';
@@ -275,14 +276,23 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
   const handleConversion = async (format: SupportedFormats) => {
     setIsConverting(format);
     const formData = new FormData();
-    formData.append('dexpiData', currentAnalysis.dexpiData);
+
+    // Pass different data based on format
+    if (format === 'dxf') {
+        formData.append('components', JSON.stringify(currentAnalysis.components));
+        formData.append('connections', JSON.stringify(currentAnalysis.connections));
+    } else {
+        formData.append('dexpiData', currentAnalysis.dexpiData);
+    }
+
     formData.append('outputFormat', format);
     
     const result = await handleConvert(undefined as any, formData);
 
     if (result.data) {
-        const extension = format.split('/')[1] || format;
-        handleDownload(result.data.convertedData, `application/${extension}`, `converted_data_${currentFileName}.${extension}`);
+        const extension = format === 'dxf' ? 'dxf' : (format.split('/')[1] || format);
+        const mimeType = format === 'dxf' ? 'application/dxf' : `application/${extension}`;
+        handleDownload(result.data.convertedData, mimeType, `converted_data_${currentFileName}.${extension}`);
     } else {
         toast({
             variant: 'destructive',
@@ -335,6 +345,11 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 <DropdownMenuItem onClick={() => handleDownload(currentAnalysis.dexpiJsonData, 'application/json', `dexpi_${currentFileName}.json`)}>
                   DEXPI Data (JSON)
                   <span className="ml-auto text-xs text-muted-foreground">For web/APIs</span>
+                </DropdownMenuItem>
+                 <DropdownMenuItem onClick={() => handleConversion('dxf')} disabled={isConverting === 'dxf'}>
+                    {isConverting === 'dxf' && <Loader2 className="mr-2 animate-spin" />}
+                    CAD Drawing (DXF)
+                    <span className="ml-auto text-xs text-muted-foreground">AutoCAD R12</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />

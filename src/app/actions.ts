@@ -10,6 +10,7 @@ import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
 import { convertDexpi } from '@/ai/flows/convert-dexpi';
 import type { ConvertDexpiOutput, SupportedFormats } from '@/lib/types';
 import type { Component } from '@/ai/flows/extract-pid-data';
+import { createDxfFile } from '@/services/dxf-generator';
 
 
 interface ExtractFormState {
@@ -214,14 +215,30 @@ export async function handleSimulate(prevState: SimulateState, formData: FormDat
 }
 
 export async function handleConvert(prevState: ConvertState, formData: FormData): Promise<ConvertState> {
-    const dexpiData = formData.get('dexpiData') as string;
+    const componentsJson = formData.get('components') as string;
+    const connectionsJson = formData.get('connections') as string;
     const outputFormat = formData.get('outputFormat') as SupportedFormats;
     
-    if (!dexpiData || !outputFormat) {
-      return { error: 'DEXPI data or output format is missing.' };
+    if (!outputFormat) {
+        return { error: 'Output format is missing.' };
     }
 
     try {
+        if (outputFormat === 'dxf') {
+            if (!componentsJson || !connectionsJson) {
+                return { error: 'Component or connection data is missing for DXF conversion.' };
+            }
+            const components = JSON.parse(componentsJson);
+            const connections = JSON.parse(connectionsJson);
+            const dxfContent = createDxfFile({ components, connections });
+            return { data: { convertedData: dxfContent } };
+        }
+
+        const dexpiData = formData.get('dexpiData') as string;
+        if (!dexpiData) {
+            return { error: 'DEXPI data is missing for this conversion.' };
+        }
+
         const result = await convertDexpi({ dexpiData, outputFormat });
         return { data: result };
     } catch (e) {
