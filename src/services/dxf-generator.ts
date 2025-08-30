@@ -38,7 +38,7 @@ class DxfWriter {
         this.writePair(content, 0, 'SECTION');
         this.writePair(content, 2, 'HEADER');
         this.writePair(content, 9, '$ACADVER');
-        this.writePair(content, 1, 'AC1009'); // AutoCAD R14 version
+        this.writePair(content, 1, 'AC1014'); // AutoCAD R14 version
         this.writePair(content, 0, 'ENDSEC');
 
         // === TABLES SECTION ===
@@ -62,7 +62,7 @@ class DxfWriter {
         this.writePair(content, 0, 'TABLE');
         this.writePair(content, 2, 'LAYER');
         this.writePair(content, 70, this.layers.size + 1); // +1 for default layer 0
-        // Default Layer 0
+        // Default Layer 0 - CRITICAL for compatibility
         this.writePair(content, 0, 'LAYER');
         this.writePair(content, 2, '0');
         this.writePair(content, 70, 0);
