@@ -33,7 +33,7 @@ function generateDxfInstructions({ components, dexpiData }: DxfInstructionsInput
         // Instruction for the component symbol (CIRCLE)
         instructions.push({
             type: 'CIRCLE',
-            layer: 'EQUIPMENT',
+            layer: '0', // Use the default layer for maximum compatibility
             center: { x: centerX, y: invertY(centerY) },
             radius: Math.max(radius, 1), // Ensure a minimum radius
         });
@@ -41,7 +41,7 @@ function generateDxfInstructions({ components, dexpiData }: DxfInstructionsInput
         // Instruction for the component tag (TEXT)
         instructions.push({
             type: 'TEXT',
-            layer: 'ANNOTATIONS',
+            layer: '0', // Use the default layer
             insertionPoint: { x: centerX, y: invertY(centerY + radius + 5) }, // Place text above circle
             text: component.tag,
             height: Math.max(radius / 2, 5),
@@ -49,11 +49,12 @@ function generateDxfInstructions({ components, dexpiData }: DxfInstructionsInput
     }
 
     // Create instructions for connections (lines)
-    // Basic XML parsing to find connections in DEXPI data
     const connections = dexpiData.matchAll(/<Connection Source="([^"]+)" Target="([^"]+)"/g);
     for (const match of connections) {
-        const sourceTag = match[1].includes(':') ? match[1].split(':')[1] : match[1];
-        const targetTag = match[2].includes(':') ? match[2].split(':')[1] : match[2];
+        const sourceId = match[1];
+        const targetId = match[2];
+        const sourceTag = sourceId.includes(':') ? sourceId.split(':')[1] : sourceId;
+        const targetTag = targetId.includes(':') ? targetId.split(':')[1] : targetId;
         
         const sourceComponent = componentMap.get(sourceTag);
         const targetComponent = componentMap.get(targetTag);
@@ -66,7 +67,7 @@ function generateDxfInstructions({ components, dexpiData }: DxfInstructionsInput
 
             instructions.push({
                 type: 'LINE',
-                layer: 'PIPELINES',
+                layer: '0', // Use the default layer
                 start: { x: startX, y: invertY(startY) },
                 end: { x: endX, y: invertY(endY) },
             });
@@ -86,12 +87,9 @@ function generateDxfInstructions({ components, dexpiData }: DxfInstructionsInput
 class DxfWriter {
     private content: string = '';
     private instructions: DrawingInstruction[] = [];
-    private layers = new Set<string>();
 
     constructor(instructions: DrawingInstruction[]) {
         this.instructions = instructions;
-        // Collect all unique layers from instructions
-        this.instructions.forEach(inst => this.layers.add(inst.layer));
     }
 
     private writePair(code: number, value: any): void {
@@ -102,21 +100,17 @@ class DxfWriter {
         this.writePair(0, 'SECTION');
         this.writePair(2, 'HEADER');
         this.writePair(9, '$ACADVER');
-        this.writePair(1, 'AC1027'); // AutoCAD 2013
+        this.writePair(1, 'AC1027'); // AutoCAD 2013/2014/2015/2016/2017
         this.writePair(9, '$INSUNITS');
         this.writePair(70, 1); // Inches
-        this.writePair(0, 'ENDSEC');
-    }
-
-    private writeClasses(): void {
-        this.writePair(0, 'SECTION');
-        this.writePair(2, 'CLASSES');
         this.writePair(0, 'ENDSEC');
     }
 
     private writeTables(): void {
         this.writePair(0, 'SECTION');
         this.writePair(2, 'TABLES');
+
+        // LTYPE Table
         this.writePair(0, 'TABLE');
         this.writePair(2, 'LTYPE');
         this.writePair(70, 1);
@@ -129,24 +123,17 @@ class DxfWriter {
         this.writePair(40, 0.0);
         this.writePair(0, 'ENDTAB');
 
+        // LAYER Table - Minimal, just the default layer '0'
         this.writePair(0, 'TABLE');
         this.writePair(2, 'LAYER');
-        this.writePair(70, this.layers.size);
-
-        this.layers.forEach((layerName, index) => {
-            this.writePair(0, 'LAYER');
-            this.writePair(2, layerName);
-            this.writePair(70, 0);
-            this.writePair(62, index + 1); // Assign colors 1, 2, 3...
-        });
-
+        this.writePair(70, 1);
+        this.writePair(0, 'LAYER');
+        this.writePair(2, '0');
+        this.writePair(70, 0);
+        this.writePair(62, 7); // Color 7 (white/black)
+        this.writePair(6, 'CONTINUOUS');
         this.writePair(0, 'ENDTAB');
-        this.writePair(0, 'ENDSEC');
-    }
 
-    private writeBlocks(): void {
-        this.writePair(0, 'SECTION');
-        this.writePair(2, 'BLOCKS');
         this.writePair(0, 'ENDSEC');
     }
 
@@ -156,7 +143,7 @@ class DxfWriter {
 
         for (const inst of this.instructions) {
             this.writePair(0, inst.type);
-            this.writePair(8, inst.layer); // Layer name
+            this.writePair(8, inst.layer); // Layer name ('0')
 
             switch (inst.type) {
                 case 'CIRCLE':
@@ -190,13 +177,7 @@ class DxfWriter {
         }
         this.writePair(0, 'ENDSEC');
     }
-
-    private writeObjects(): void {
-        this.writePair(0, 'SECTION');
-        this.writePair(2, 'OBJECTS');
-        this.writePair(0, 'ENDSEC');
-    }
-
+    
     private writeEof(): void {
         this.writePair(0, 'EOF');
     }
@@ -207,11 +188,8 @@ class DxfWriter {
      */
     public generate(): string {
         this.writeHeader();
-        this.writeClasses();
         this.writeTables();
-        this.writeBlocks();
         this.writeEntities();
-        this.writeObjects();
         this.writeEof();
         return this.content;
     }
