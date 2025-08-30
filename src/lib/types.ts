@@ -29,7 +29,7 @@ const AnnotationSchema = z.object({
 export const ExtractPidDataOutputSchema = z.object({
     summary: z.string().describe('A human-readable summary of the P&ID diagram.'),
     components: z.array(ComponentSchema).describe('A list of components identified in the diagram.'),
-    connections: z.array(z.o({
+    connections: z.array(z.object({
         sourceTag: z.string().describe('The tag of the source component for the connection.'),
         targetTag: z.string().describe('The tag of the target component for the connection.'),
         description: z.string().describe('A description of the connection or the substance flowing through it (e.g., "Process Water Feed").'),
