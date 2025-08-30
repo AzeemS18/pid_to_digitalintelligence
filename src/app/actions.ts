@@ -8,6 +8,7 @@ import { EditPidDiagramOutput, editPidDiagram } from '@/ai/flows/edit-pid-diagra
 import { highlightComponents } from '@/ai/flows/highlight-components';
 import { SimulatePidOutput, simulatePid } from '@/ai/flows/simulate-pid';
 import { convertDexpi } from '@/ai/flows/convert-dexpi';
+import { createDxfFile } from '@/services/dxf-generator';
 import type { ConvertDexpiOutput, SupportedFormats } from '@/lib/types';
 import type { Component } from '@/ai/flows/extract-pid-data';
 
@@ -231,13 +232,21 @@ export async function handleConvert(prevState: ConvertState, formData: FormData)
         return { error: "Invalid component data format." };
       }
     }
-  
+
     try {
-      const result = await convertDexpi({ dexpiData, outputFormat, components });
-      return { data: result };
+        if (outputFormat === 'dxf') {
+            if (!components) {
+                return { error: 'Component data is required for DXF conversion.' };
+            }
+            const dxfContent = await createDxfFile({ dexpiData, components });
+            return { data: { convertedData: dxfContent } };
+        } else {
+            const result = await convertDexpi({ dexpiData, outputFormat, components });
+            return { data: result };
+        }
     } catch (e) {
-      console.error(e);
-      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
-      return { error: `An error occurred during conversion: ${errorMessage}` };
+        console.error(e);
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        return { error: `An error occurred during conversion: ${errorMessage}` };
     }
 }

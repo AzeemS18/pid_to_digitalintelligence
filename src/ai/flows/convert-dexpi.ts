@@ -26,7 +26,7 @@ const convertDexpiFlow = ai.defineFlow(
     inputSchema: ConvertDexpiInputSchema,
     outputSchema: ConvertDexpiOutputSchema,
   },
-  async ({ dexpiData, outputFormat, components }) => {
+  async ({ dexpiData, outputFormat }) => {
     
     const promptText = `You are a data conversion expert specializing in process and CAD engineering formats.
 Your task is to convert the provided P&ID data into the specified output format.
@@ -44,13 +44,6 @@ ${dexpiData}
 *   **If Output Format is 'rdf/xml'**:
     *   Use a simple ontology. Use the component tag as the subject URI (e.g., "http://example.com/pid/P-101").
     *   Use basic predicates like 'rdf:type', 'rdfs:label', 'dc:description', and a custom 'pid:connectsTo' for connections.
-*   **If Output Format is 'dxf'**:
-    *   Generate a simple, 2D DXF file.
-    *   Do NOT use coordinates from the original image. Create a simple, logical layout.
-    *   Represent each component as a CIRCLE and its tag as a TEXT entity placed near the circle.
-    *   Represent connections as LINE entities between the centers of the circles.
-    *   Use basic layers: 'EQUIPMENT' for circles, 'ANNOTATIONS' for text, 'PIPELINES' for lines.
-    *   Ensure the DXF is compatible with AutoCAD 2013 (AC1027).
 
 Now, generate the converted data.`;
 
