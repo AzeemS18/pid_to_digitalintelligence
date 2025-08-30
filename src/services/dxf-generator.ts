@@ -212,12 +212,16 @@ export function generateDxfInstructions(input: DxfInstructionsInput): DxfInstruc
 
     // 2. Process connections from DEXPI data
     // This is a simplified parser. A more robust solution would use an XML parsing library.
-    const connectionRegex = /<Connection Source="([^\s"]+)" Target="([^\s"]+)"/g;
+    const connectionRegex = /<Connection Source="([^"]+)" Target="([^"]+)"/g;
     let match;
     while ((match = connectionRegex.exec(dexpiData)) !== null) {
-        // Extract the tag from the full ID, e.g., "PID:P-101" -> "P-101"
-        const sourceTag = match[1].split(':')[1];
-        const targetTag = match[2].split(':')[1];
+        
+        const sourceId = match[1];
+        const targetId = match[2];
+
+        // Handle tags that might be prefixed (e.g., "PID:P-101") or not (e.g., "P-101")
+        const sourceTag = sourceId.includes(':') ? sourceId.split(':')[1] : sourceId;
+        const targetTag = targetId.includes(':') ? targetId.split(':')[1] : targetId;
         
         const sourceComponent = componentMap.get(sourceTag);
         const targetComponent = componentMap.get(targetTag);
