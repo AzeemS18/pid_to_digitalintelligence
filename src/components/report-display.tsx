@@ -387,7 +387,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
         </div>
         
         <Tabs defaultValue="summary" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-9">
+            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-10">
                 <TabsTrigger value="summary">Summary</TabsTrigger>
                 <TabsTrigger value="issues">Issues</TabsTrigger>
                 <TabsTrigger value="analyzed-image">Analyzed Image</TabsTrigger>
@@ -397,6 +397,7 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                 <TabsTrigger value="connections">Connections</TabsTrigger>
                 <TabsTrigger value="dexpi-xml">DEXPI (XML)</TabsTrigger>
                 <TabsTrigger value="dexpi-json">DEXPI (JSON)</TabsTrigger>
+                <TabsTrigger value="dxf">DXF</TabsTrigger>
             </TabsList>
 
             <TabsContent value="summary" className="pt-6">
@@ -535,6 +536,31 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
                     </ScrollArea>
                 </div>
             </TabsContent>
+            <TabsContent value="dxf" className="pt-6">
+                <div className="dotted-bg-green">
+                    <div className="flex flex-col items-center justify-center h-96">
+                        <p className="text-muted-foreground mb-4">Click the button to download the CAD drawing.</p>
+                        <Button 
+                            variant="primary" 
+                            size="lg"
+                            onClick={() => handleConversion('dxf')} 
+                            disabled={isConverting === 'dxf'}
+                        >
+                            {isConverting === 'dxf' ? (
+                                <>
+                                    <Loader2 className="mr-2 animate-spin" />
+                                    Converting...
+                                </>
+                            ) : (
+                                <>
+                                    <Download className="mr-2" />
+                                    Download DXF
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </div>
+            </TabsContent>
         </Tabs>
       </CardContent>
     </Card>
@@ -574,3 +600,5 @@ export default function ReportDisplay({ analysis: initialAnalysis, imageUrl: ini
     </>
   );
 }
+
+    
