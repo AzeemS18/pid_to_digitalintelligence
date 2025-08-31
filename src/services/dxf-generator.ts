@@ -10,7 +10,7 @@ interface Connection {
 interface PidData {
   components: Component[];
   connections: Connection[];
-  annotations: Annotation[];
+  annotations: Annotation[]; // Kept for interface consistency, but will not be used.
 }
 
 // A simplified set of drawing instructions for our basic DXF.
@@ -115,12 +115,8 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
         }
     }
     
-    // Generate instructions for annotations (text)
-    for (const annotation of pidData.annotations) {
-        const { x, y, height } = annotation.bounds;
-        const point = { x: x, y: -(y + height) };
-        instructions.push({ type: 'TEXT', point: point, height: height, text: annotation.text });
-    }
+    // **REMOVED**: Do not generate instructions for general annotations.
+    // This ensures only component tags and connection lines are in the DXF.
 
     return instructions;
 }
