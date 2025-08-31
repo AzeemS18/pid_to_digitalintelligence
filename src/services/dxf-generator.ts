@@ -22,26 +22,77 @@ type DxfInstruction =
 
 /**
  * Generates a series of simple drawing instructions from P&ID component and connection data.
+ * This version uses a more intelligent text placement strategy to avoid overlaps.
  * @param pidData - The components and connections to be drawn.
  * @returns An array of DxfInstruction objects.
  */
 function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
     const instructions: DxfInstruction[] = [];
     const componentMap = new Map(pidData.components.map(c => [c.tag, c]));
+    const occupiedBounds: {x: number, y: number, width: number, height: number}[] = [];
 
-    // Generate instructions for components (circles and text)
+    // Helper to check for overlaps
+    const isOccupied = (x: number, y: number, width: number, height: number) => {
+        for (const bound of occupiedBounds) {
+            if (x < bound.x + bound.width && x + width > bound.x &&
+                y < bound.y + bound.height && y + height > bound.y) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // First, map out all component symbol locations
     for (const component of pidData.components) {
         const { x, y, width, height } = component.bounds;
         const centerX = x + width / 2;
         const centerY = -(y + height / 2); // Invert Y for CAD coordinate system
-        const radius = Math.max(width, height) / 4; // Simple radius calculation
+        const radius = Math.max(width, height) / 4;
+        const symbolRadius = Math.max(5, radius);
 
-        // Symbol
-        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius: Math.max(5, radius) });
-        // Tag - place text below the symbol
-        const textY = centerY - radius - 5; // 5 units below the circle
-        instructions.push({ type: 'TEXT', point: { x: centerX, y: textY }, height: 5, text: component.tag });
+        instructions.push({ type: 'CIRCLE', center: { x: centerX, y: centerY }, radius: symbolRadius });
+        
+        const symbolBounds = {
+            x: centerX - symbolRadius,
+            y: centerY - symbolRadius,
+            width: symbolRadius * 2,
+            height: symbolRadius * 2
+        }
+        occupiedBounds.push(symbolBounds);
     }
+    
+    // Now, intelligently place text for each component
+    for (const component of pidData.components) {
+        const { x, y, width, height } = component.bounds;
+        const centerX = x + width / 2;
+        const centerY = -(y + height / 2);
+        const radius = Math.max(width, height) / 4;
+        const symbolRadius = Math.max(5, radius);
+        const textHeight = 5;
+        const textWidth = component.tag.length * textHeight * 0.6; // Estimate text width
+
+        // Define potential positions around the component (e.g., bottom, top, right, left)
+        const positions = [
+            { x: centerX - textWidth/2, y: centerY - symbolRadius - textHeight, name: 'bottom' }, // Bottom
+            { x: centerX - textWidth/2, y: centerY + symbolRadius + textHeight, name: 'top' },    // Top
+            { x: centerX + symbolRadius, y: centerY, name: 'right' },  // Right
+            { x: centerX - symbolRadius - textWidth, y: centerY, name: 'left' },   // Left
+        ];
+
+        let bestPosition = positions[0]; // Default to bottom
+        let positionFound = false;
+        for (const pos of positions) {
+            if (!isOccupied(pos.x, pos.y - textHeight, textWidth, textHeight)) {
+                bestPosition = pos;
+                positionFound = true;
+                break;
+            }
+        }
+
+        instructions.push({ type: 'TEXT', point: { x: bestPosition.x, y: bestPosition.y }, height: textHeight, text: component.tag });
+        occupiedBounds.push({ x: bestPosition.x, y: bestPosition.y - textHeight, width: textWidth, height: textHeight });
+    }
+
 
     // Generate instructions for connections (lines)
     for (const connection of pidData.connections) {
@@ -66,7 +117,7 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
     
     // Generate instructions for annotations (text)
     for (const annotation of pidData.annotations) {
-        const { x, y, width, height } = annotation.bounds;
+        const { x, y, height } = annotation.bounds;
         const point = { x: x, y: -(y + height) };
         instructions.push({ type: 'TEXT', point: point, height: height, text: annotation.text });
     }
