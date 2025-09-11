@@ -112,6 +112,8 @@ Your task is to analyze the provided P&ID diagram, which could be an image, a PD
 9.  **Create Human-Readable Summary**: Write a concise, human-understandable text summary of the overall process shown in the diagram.
 10. **Analyze Logic, Safety, Standards, and AMBIGUITY (Edge Cases)**: Scrutinize the diagram for flaws in process logic, safety, and compliance with industry standards. If the diagram is ambiguous, incomplete, or contains unreadable text, identify these areas as informational issues. Pay close attention to edge cases: open-ended pipes, unconnected components, control loops without a final control element, etc. For each issue or clarification, provide a severity level (Low, Medium, High, or Info) and a clear description. If no issues are found, return an empty array for the 'issues' field.
 
+**CRITICAL FINAL INSTRUCTION:** You MUST generate both 'dexpiData' in XML format and 'dexpiJsonData' in JSON format. Do not omit either field.
+
 Photo: {{media url=photoDataUri}}`,
 });
 
