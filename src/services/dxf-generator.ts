@@ -22,7 +22,7 @@ type DxfInstruction =
 
 /**
  * Generates a series of simple drawing instructions from P&ID component and connection data.
- * This version uses a more intelligent text placement strategy to avoid overlaps.
+ * This version uses a more intelligent text placement strategy and adds flow direction arrows.
  * @param pidData - The components and connections to be drawn.
  * @returns An array of DxfInstruction objects.
  */
@@ -92,21 +92,42 @@ function generateDxfInstructions(pidData: PidData): DxfInstruction[] {
     }
 
 
-    // Generate instructions for connections (lines)
+    // Generate instructions for connections (lines) and flow arrows
     for (const connection of pidData.connections) {
         const sourceComp = componentMap.get(connection.sourceTag);
         const targetComp = componentMap.get(connection.targetTag);
 
         if (sourceComp && targetComp) {
-            const sourceCenter = {
+            const p1 = {
                 x: sourceComp.bounds.x + sourceComp.bounds.width / 2,
                 y: -(sourceComp.bounds.y + sourceComp.bounds.height / 2),
             };
-            const targetCenter = {
+            const p2 = {
                 x: targetComp.bounds.x + targetComp.bounds.width / 2,
                 y: -(targetComp.bounds.y + targetComp.bounds.height / 2),
             };
-            instructions.push({ type: 'LINE', start: sourceCenter, end: targetCenter });
+            instructions.push({ type: 'LINE', start: p1, end: p2 });
+
+            // Add flow direction arrow at the midpoint of the line
+            const midPoint = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+            const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+            const arrowLength = 8;
+            const arrowAngle = Math.PI / 6; // 30 degrees
+
+            // Arrowhead line 1
+            const arrowP1 = {
+                x: midPoint.x - arrowLength * Math.cos(angle - arrowAngle),
+                y: midPoint.y - arrowLength * Math.sin(angle - arrowAngle)
+            };
+            instructions.push({ type: 'LINE', start: midPoint, end: arrowP1 });
+
+            // Arrowhead line 2
+            const arrowP2 = {
+                x: midPoint.x - arrowLength * Math.cos(angle + arrowAngle),
+                y: midPoint.y - arrowLength * Math.sin(angle + arrowAngle)
+            };
+            instructions.push({ type: 'LINE', start: midPoint, end: arrowP2 });
+
         } else {
              // This warning helps debug if the AI analysis fails to create a valid connection
              console.warn(`Skipping connection with missing component: ${connection.sourceTag} -> ${connection.targetTag}`);
